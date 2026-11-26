@@ -1,0 +1,764 @@
+/* Biblioteca de referência MAIA. Conteúdo local, consultável sem conta ou serviço externo. */
+window.MAIA_KNOWLEDGE = [
+  {
+    id: 'colonia', category: 'Biologia', title: 'Como se organiza uma colónia de abelhas',
+    summary: 'Rainha, operárias e zangãos têm funções diferentes, mas dependem uns dos outros para manter a colónia.',
+    answer: 'Uma colónia de abelhas melíferas inclui uma rainha, muitas operárias e, em certas épocas, zangãos. A rainha põe ovos; as operárias cuidam da criação, constroem favos, recolhem alimento e defendem a colmeia. Os zangãos têm um papel reprodutivo. A população e as tarefas mudam ao longo do ano.',
+    tags: ['colónia', 'colmeia', 'colmeias', 'organização', 'rainha', 'operárias', 'zangãos', 'funções', 'sociedade', 'abelhas'],
+    sections: [
+      ['Rainha', 'A rainha é a fêmea reprodutora da colónia e põe ovos. A sua presença e os sinais que deixa influenciam a organização da colónia. Uma colónia pode criar uma nova rainha quando precisa de substituir a existente ou durante a preparação para enxamear.'],
+      ['Operárias', 'As operárias são fêmeas que, conforme a idade e as necessidades da colónia, podem limpar células, alimentar larvas, produzir cera, guardar a entrada ou recolher néctar, pólen, água e resinas. Estas funções não são uma escala rígida: variam com a idade e o estado da colónia.'],
+      ['Zangãos e criação', 'Os zangãos são os machos. O ninho de criação contém ovos, larvas e pupas em diferentes fases. Observar padrões de criação faz parte do acompanhamento, mas uma observação isolada não permite diagnosticar a saúde da colónia.'],
+      ['Como usar esta informação', 'Durante uma visita, regista o que observaste, a data e a colmeia. Compara observações ao longo do tempo e pede a um apicultor experiente que confirme interpretações importantes.']
+    ],
+    references: [{ label: 'Penn State Extension · Beekeeping Basics', url: 'https://extension.psu.edu/beekeeping-basics' }, { label: 'FAO · Beekeeping in Africa: colony management', url: 'https://www.fao.org/family-farming/detail/en/c/1062122/' }]
+  },
+  {
+    id: 'ciclo', category: 'Biologia', title: 'Ciclo de vida e criação',
+    summary: 'O desenvolvimento passa por ovo, larva, pupa e adulto; a observação da criação ajuda a acompanhar a colónia.',
+    answer: 'A abelha passa por metamorfose completa: ovo, larva, pupa e adulta. A rainha põe ovos nas células dos favos; as operárias alimentam e cuidam das larvas. A duração e o aspeto do desenvolvimento dependem da casta e das condições. Regista padrões anormais e pede confirmação especializada.',
+    tags: ['ciclo de vida', 'ovo', 'larva', 'pupa', 'criação', 'ninhada', 'favo', 'desenvolvimento'],
+    sections: [
+      ['As quatro fases', 'O desenvolvimento da abelha tem quatro fases: ovo, larva, pupa e adulto. O aspeto da célula e a presença de criação em diferentes fases podem ser registados durante uma inspeção.'],
+      ['A criação no favo', 'A rainha deposita ovos nas células e as operárias tratam da criação. O padrão de criação deve ser observado em contexto: época, disponibilidade de alimento, idade da rainha e condições da colónia podem influenciar o que se vê.'],
+      ['Registar sem diagnosticar à distância', 'Uma fotografia ou descrição pode ajudar a documentar uma alteração, mas não substitui a avaliação de um apicultor ou técnico. Na MAIA, associa a observação à colmeia e à data para comparar visitas.']
+    ],
+    references: [{ label: 'Penn State Extension · Beekeeping Basics', url: 'https://extension.psu.edu/beekeeping-basics' }]
+  },
+  {
+    id: 'polinizacao', category: 'Ecologia', title: 'Abelhas e polinização',
+    summary: 'Ao visitar flores, as abelhas transportam pólen e contribuem para a reprodução de muitas plantas.',
+    answer: 'Quando uma abelha visita uma flor, algum pólen pode ficar preso ao corpo e ser levado a outra flor. Essa transferência pode permitir a fecundação e a formação de sementes ou frutos. A contribuição depende das plantas, da época e dos polinizadores presentes; nem todas as culturas dependem igualmente das abelhas.',
+    tags: ['polinização', 'flores', 'pólen', 'frutos', 'sementes', 'ecologia', 'biodiversidade'],
+    sections: [
+      ['O que acontece numa visita', 'As abelhas recolhem recursos florais. Ao deslocarem-se entre flores, podem transportar pólen, contribuindo para a polinização. A polinização é um processo ecológico importante para muitas plantas silvestres e culturas.'],
+      ['Paisagem e recursos', 'A variedade de plantas em flor ao longo do ano ajuda a disponibilizar recursos em épocas diferentes. A relação entre uma cultura e os seus polinizadores varia com a espécie vegetal, a paisagem e as condições locais.'],
+      ['Limite da MAIA', 'Os sensores MAIA acompanham dados da colmeia; não medem diretamente a polinização nem conseguem atribuir a produção a uma espécie de planta. Registos de flora observada podem complementar as visitas.']
+    ],
+    references: [{ label: 'Comissão Europeia · Honey bees', url: 'https://food.ec.europa.eu/animals/live-animal-movements/honey-bees_en' }, { label: 'Comissão Europeia · Proteção das abelhas', url: 'https://food.ec.europa.eu/plants/pesticides/protection-bees_en' }]
+  },
+  {
+    id: 'inspecao', category: 'Maneio', title: 'Como preparar e registar uma visita',
+    summary: 'Uma visita útil tem um objetivo, observações claras e um registo que permita comparar a evolução.',
+    answer: 'Antes da visita, define o que queres verificar e prepara o material adequado. Observa a atividade exterior e, se for necessário abrir a colmeia, segue boas práticas de segurança e orientação de um apicultor experiente. Regista data, condições, observações e qualquer intervenção; evita abrir colmeias sem motivo.',
+    tags: ['visita', 'inspeção', 'inspecção', 'observação', 'registo', 'maneio', 'segurança', 'apiário', 'cuidar'],
+    sections: [
+      ['Antes de ir', 'Define uma razão concreta para a visita e consulta os registos anteriores. Leva equipamento adequado e combina a atividade com alguém experiente quando ainda estás a aprender. Mantém pessoas e animais afastados da zona de trabalho.'],
+      ['Durante a observação', 'Começa por observar o apiário sem perturbar as colónias. Se for necessário abrir uma colmeia, fá-lo apenas com formação, equipamento de proteção e condições apropriadas. Evita movimentos bruscos e não deixes material ou alimento expostos.'],
+      ['O que registar', 'Anota a data, identificação da colmeia, objetivo, observações e intervenção realizada. Distingue o que viste daquilo que estás a inferir. Fotografias podem ajudar a comparar, desde que não substituam uma avaliação especializada.'],
+      ['Na MAIA', 'Usa Visitas e tarefas para associar notas à colmeia e criar um histórico. A consistência dos registos ajuda a perceber mudanças sem depender apenas da memória.']
+    ],
+    references: [{ label: 'Penn State Extension · Beekeeping Basics', url: 'https://extension.psu.edu/beekeeping-basics' }, { label: 'FAO · Beekeeping in Africa', url: 'https://www.fao.org/4/T0104E/T0104E00.htm' }]
+  },
+  {
+    id: 'estacoes', category: 'Maneio', title: 'O apiário ao longo das estações',
+    summary: 'A atividade e as necessidades da colónia acompanham o clima e as florações locais; o calendário não é igual em todo o país.',
+    answer: 'A gestão muda ao longo do ano. Na época de maior atividade, a população e a criação podem aumentar; em períodos de menor floração, os recursos tornam-se mais limitados; no frio, a colónia reduz a atividade e conserva calor. Usa o clima e as florações da tua região como referência, não um calendário rígido de outra zona.',
+    tags: ['estações', 'primavera', 'verão', 'outono', 'inverno', 'época', 'calendário', 'floração', 'maneio sazonal'],
+    sections: [
+      ['Primavera e período de crescimento', 'Quando há recursos florais e as condições são favoráveis, a criação e a população podem crescer. O apicultor acompanha espaço, reservas e sinais de enxameação, segundo a prática local e o estado de cada colónia.'],
+      ['Verão e fim das florações', 'A disponibilidade de néctar varia muito entre regiões e anos. O acompanhamento do peso, da atividade e das reservas pode ajudar a identificar mudanças, mas uma leitura isolada não explica por si só o que está a acontecer.'],
+      ['Outono e inverno', 'Com menos recursos e temperaturas mais baixas, a colónia adapta o seu comportamento e depende das reservas. A abertura da colmeia e qualquer intervenção devem considerar o tempo, a região e o conselho de um apicultor experiente.'],
+      ['Calendário local', 'As datas publicadas para outros países ou regiões não devem ser copiadas diretamente. Em Portugal, confirma recomendações com organizações de apicultores, técnicos locais e informação oficial atualizada.']
+    ],
+    references: [{ label: 'Penn State Extension · Honey Bee Management Throughout the Seasons', url: 'https://extension.psu.edu/honey-bee-management-throughout-the-seasons' }, { label: 'DGAV · Abelhas e saúde animal', url: 'https://www.dgav.pt/animais/conteudo/animais-de-producao/abelhas/saude-animal/doencas-das-abelhas/' }]
+  },
+  {
+    id: 'enxameacao', category: 'Comportamento', title: 'Enxameação: o que significa',
+    summary: 'A enxameação é uma forma natural de reprodução da colónia e pode ocorrer quando a população cresce.',
+    answer: 'Na enxameação, parte das abelhas sai com uma rainha para procurar outro local, enquanto a colónia original continua com as abelhas que ficaram e uma sucessão de rainha em curso. É um comportamento natural, muitas vezes associado ao crescimento e à época. Se encontrares um enxame, mantém distância e contacta um apicultor.',
+    tags: ['enxame', 'enxameação', 'enxameacao', 'enxamear', 'células reais', 'celulas reais', 'comportamento'],
+    sections: [
+      ['O que é', 'A enxameação é uma forma natural de reprodução das colónias de abelhas melíferas. Um grupo de abelhas sai com uma rainha e procura um novo local para estabelecer uma colónia. A colónia de origem fica com abelhas e com o processo de substituição da rainha.'],
+      ['Acompanhamento', 'O crescimento populacional e a falta de espaço podem estar associados à preparação para enxamear. As observações devem ser interpretadas por alguém com experiência; a MAIA pode guardar notas, mas não prevê enxameação automaticamente.'],
+      ['Se encontrares um enxame', 'Não te aproximes, não tentes capturá-lo e não perturbes o grupo. Afasta outras pessoas e animais e pede ajuda a um apicultor experiente ou às entidades locais adequadas.']
+    ],
+    references: [{ label: 'Penn State Extension · Honey Bee Management Throughout the Seasons', url: 'https://extension.psu.edu/honey-bee-management-throughout-the-seasons' }, { label: 'FAO · Beekeeping in Africa', url: 'https://www.fao.org/4/T0104E/T0104E00.htm' }]
+  },
+  {
+    id: 'varroose', category: 'Saúde apícola', title: 'Varroose: vigilância e fontes oficiais',
+    summary: 'A varroa é um ácaro parasita relevante para a saúde das abelhas melíferas. A vigilância e as medidas devem seguir orientação oficial.',
+    answer: 'A varroose é uma doença parasitária associada ao ácaro Varroa em abelhas melíferas. A sua gestão depende de vigilância e de uma estratégia adequada à época e à região. Não apliques medicamentos nem escolhas doses com base num chat: consulta a DGAV e um técnico ou apicultor experiente.',
+    tags: ['varroa', 'varroose', 'ácaro', 'acaro', 'parasita', 'ácaros', 'saúde', 'doença'],
+    sections: [
+      ['Porque merece atenção', 'A varroa parasita abelhas melíferas e pode afetar a saúde da colónia. Os sinais visíveis podem não ser suficientes para avaliar a situação; é necessária vigilância adequada e interpretação com conhecimento técnico.'],
+      ['Como agir com prudência', 'Segue o Programa Sanitário Apícola e a informação atual da DGAV. O tratamento depende de produtos autorizados, instruções do rótulo, época e situação local. Não uses produtos, doses ou misturas improvisadas e não apliques medicamentos sem orientação de um adulto responsável e de um profissional habilitado.'],
+      ['A MAIA e a varroa', 'A MAIA pode guardar observações e datas de intervenções, mas não diagnostica a infestação nem recomenda tratamentos. Regista a fonte e a orientação recebida para manter um histórico claro.']
+    ],
+    references: [{ label: 'DGAV · Doenças das abelhas e Programa Sanitário Apícola', url: 'https://www.dgav.pt/animais/conteudo/animais-de-producao/abelhas/saude-animal/doencas-das-abelhas/' }, { label: 'DGAV · Folheto sobre varroose (2024)', url: 'https://www.dgav.pt/wp-content/uploads/2024/11/Varroose.pdf' }]
+  },
+  {
+    id: 'pragas', category: 'Saúde apícola', title: 'Pragas e sinais que justificam pedir ajuda',
+    summary: 'A identificação de pragas e doenças exige cuidado. Não mexas em ninhos nem apliques produtos sem orientação.',
+    answer: 'Vespas, traças e outros organismos podem ser observados perto ou dentro de apiários, mas uma imagem nem sempre permite identificar a espécie ou o risco. Afasta-te de ninhos e não os removas. Regista a localização e pede ajuda a um adulto responsável, apicultor experiente ou entidade local.',
+    tags: ['pragas', 'vespa', 'vespão', 'vespao', 'vespa asiática', 'vespa asiatica', 'vespa velutina', 'traça', 'traca', 'ninho', 'doença'],
+    sections: [
+      ['Identificar antes de agir', 'Uma observação rápida ou fotografia pode não bastar para identificar uma espécie. Anota o local, a data e o que observaste, sem te aproximares nem tentares capturar o animal.'],
+      ['Vespas e ninhos', 'Se encontrares um ninho ou suspeitares de uma espécie invasora, mantém distância, afasta outras pessoas e animais e informa um adulto responsável. Contacta os serviços municipais ou entidades indicadas pelas autoridades locais. Não tentes destruir o ninho.'],
+      ['Traças e alterações na colmeia', 'O estado dos favos e do material pode dar pistas, mas a avaliação deve ser feita por pessoa experiente. Não uses produtos químicos ou métodos de controlo sem confirmar que são adequados e autorizados.'],
+      ['Limites da câmara MAIA', 'A ESP32-CAM serve para ver ou guardar imagens quando estiver ligada. A plataforma ainda não reconhece vespas nem traças automaticamente.']
+    ],
+    references: [{ label: 'DGAV · Doenças das abelhas', url: 'https://www.dgav.pt/animais/conteudo/animais-de-producao/abelhas/saude-animal/doencas-das-abelhas/' }, { label: 'Comissão Europeia · Honey bees', url: 'https://food.ec.europa.eu/animals/live-animal-movements/honey-bees_en' }]
+  },
+  {
+    id: 'mel', category: 'Produtos apícolas', title: 'Mel: produção, reservas e cristalização',
+    summary: 'O mel é uma reserva da colónia. A composição varia com as fontes florais; cristalizar é uma transformação natural.',
+    answer: 'As abelhas transformam e armazenam nos favos o néctar recolhido, formando mel. O sabor, a cor e a tendência para cristalizar variam com as plantas e a composição. O apicultor deve considerar as reservas necessárias à colónia e as regras de higiene e comercialização antes de colher ou processar mel.',
+    tags: ['mel', 'néctar', 'nectar', 'cristalização', 'cristalizacao', 'cristalizar', 'colheita', 'extração', 'extracao', 'reservas'],
+    sections: [
+      ['Como se forma', 'As abelhas recolhem néctar ou outras secreções vegetais, transformam-nas e armazenam o produto nos favos. A origem botânica e as condições locais influenciam as características do mel.'],
+      ['Cristalização', 'A cristalização é uma transformação natural do mel. A velocidade e a textura dependem de fatores como a composição e a temperatura. Cristalizar, por si só, não significa que o mel esteja estragado.'],
+      ['Colheita responsável', 'O mel também é alimento da colónia. A decisão de colher tem de considerar as reservas e as condições locais; não retires alimento sem orientação de um apicultor experiente. Para produzir ou vender mel, consulta as regras de higiene e obrigações aplicáveis em Portugal.']
+    ],
+    references: [{ label: 'DGAV · Atividade apícola e mel', url: 'https://www.dgav.pt/alimentos/conteudo/generos-alimenticios/regras-especificas-por-tipo-de-alimentos/mel/mel-obrigacoes-do-operador-produtor/a-atividade-apicola/' }, { label: 'FAO · Value-added products from beekeeping', url: 'https://www.fao.org/4/W0076e/w0076e05.htm' }]
+  },
+  {
+    id: 'sensores', category: 'Tecnologia MAIA', title: 'O que dizem temperatura, humidade e peso',
+    summary: 'As medições ajudam a acompanhar tendências, mas dependem da posição dos sensores e devem ser interpretadas em contexto.',
+    answer: 'Temperatura, humidade e peso podem ajudar a acompanhar tendências da colmeia. A posição do sensor, o tempo, a estação e a própria colónia influenciam as leituras. Compara valores do mesmo equipamento ao longo do tempo e confirma alterações com uma observação no apiário; a MAIA não define um “valor ideal” universal.',
+    tags: ['sensores', 'temperatura', 'humidade', 'humidade relativa', 'peso', 'balança', 'dht11', 'dht22', 'hx711', 'medição', 'medicao', 'gráfico', 'grafico'],
+    sections: [
+      ['Temperatura e humidade', 'Os DHT11 e DHT22 medem temperatura e humidade do ar junto ao ponto onde estão instalados. O valor não representa automaticamente toda a colmeia. A posição, ventilação, exposição solar e resposta do sensor podem alterar a leitura.'],
+      ['Peso', 'Uma célula de carga com HX711 pode acompanhar mudanças de peso. Chuva, equipamento, inclinação, crescimento da colónia e reservas podem influenciar o valor. Compara medições consistentes e confirma se a balança está estável e calibrada.'],
+      ['Ler tendências', 'Na MAIA, a média dos dois DHT11 é apresentada separadamente do DHT22; as médias gerais só usam valores disponíveis. Compara períodos e regista eventos como visitas ou alterações de equipamento. Não concluas que há doença ou falta de alimento apenas por uma leitura isolada.'],
+      ['Dados reais e ligação', 'Os cartões permanecem sem valores enquanto não existir uma API a enviar medições verdadeiras. O site não inventa leituras. A integração exige um equipamento ou serviço de rede configurado e com formato compatível.']
+    ],
+    references: [{ label: 'Penn State Extension · Honey Bee Management Throughout the Seasons', url: 'https://extension.psu.edu/honey-bee-management-throughout-the-seasons' }, { label: 'Comissão Europeia · Honey bees', url: 'https://food.ec.europa.eu/animals/live-animal-movements/honey-bees_en' }]
+  },
+  {
+    id: 'registo', category: 'Portugal', title: 'Registo e informação oficial em Portugal',
+    summary: 'O registo da atividade apícola e as declarações têm regras próprias. Consulta sempre a informação atual da DGAV e do IFAP.',
+    answer: 'Em Portugal, a atividade apícola está sujeita a registo e obrigações declarativas. Prazos e procedimentos podem mudar, por isso confirma a informação atual na DGAV ou no IFAP antes de agir. A MAIA é uma ferramenta de organização e não substitui registos oficiais.',
+    tags: ['registo', 'registo apícola', 'registo apicola', 'Portugal', 'DGAV', 'IFAP', 'lei', 'declaração', 'declaracao', 'existências', 'apiário', 'registar apiário', 'declarar apiários'],
+    sections: [
+      ['Informação oficial', 'A DGAV disponibiliza informação sobre identificação, registo e movimentação de apiários, bem como orientações de saúde animal. A atividade e as obrigações oficiais podem ser atualizadas.'],
+      ['O que a MAIA guarda', 'Nesta versão, a MAIA guarda os dados que introduzes no navegador, como identificadores, localização, visitas e tarefas. Estes registos não são enviados à DGAV nem ao IFAP e não substituem qualquer declaração oficial.'],
+      ['Confirma antes de submeter', 'Para prazos, formulários e procedimento em vigor, consulta diretamente a DGAV, o IFAP, a organização de apicultores ou os serviços regionais competentes.']
+    ],
+    references: [{ label: 'DGAV · Identificação e registo da atividade apícola', url: 'https://www.dgav.pt/animais/conteudo/animais-de-producao/abelhas/identificacao-registo-e-movimentacao-animal/registo/' }, { label: 'DGAV · Atividade apícola', url: 'https://www.dgav.pt/alimentos/conteudo/generos-alimenticios/regras-especificas-por-tipo-de-alimentos/mel/mel-obrigacoes-do-operador-produtor/a-atividade-apicola/' }]
+  },
+  {
+    id: 'reservas', category: 'Maneio', title: 'Reservas e alimentação da colónia',
+    summary: 'As necessidades alimentares mudam com a criação, as florações e o tempo. Alimentação suplementar exige avaliação local.',
+    answer: 'As abelhas usam néctar e mel como fonte de energia e recolhem pólen como fonte de nutrientes. As reservas variam com a estação, a força da colónia e a disponibilidade de flores. Não uses alimento de origem desconhecida nem apliques uma receita encontrada na internet: pede avaliação a um apicultor experiente.',
+    tags: ['reservas', 'alimentação', 'alimentacao', 'alimentar', 'comida', 'fome', 'falta de alimento', 'néctar', 'nectar', 'pólen', 'polen'],
+    sections: [
+      ['De onde vem o alimento', 'O néctar e o mel fornecem energia; o pólen fornece nutrientes importantes. As abelhas também precisam de água. A quantidade disponível depende das plantas em flor e das condições meteorológicas.'],
+      ['Quando as condições mudam', 'Uma quebra de floração, tempo desfavorável ou uma colónia em crescimento podem alterar as reservas e as necessidades. A avaliação deve considerar o estado da colónia e o contexto local, não apenas uma leitura de peso.'],
+      ['Cuidados importantes', 'A decisão de fornecer alimento suplementar e o tipo de alimento dependem da situação. Mel de origem desconhecida pode transmitir agentes de doença. Não prepares misturas nem abras a colmeia para alimentar sem orientação de um apicultor experiente.'],
+      ['Registo na MAIA', 'Anota a data, a colmeia, o que foi observado e qualquer intervenção recomendada. Assim, as leituras de peso podem ser comparadas com o histórico.']
+    ],
+    references: [{ label: 'FAO · Beekeeping in Africa: colony management', url: 'https://www.fao.org/family-farming/detail/en/c/1062122/' }, { label: 'DGAV · Doenças das abelhas', url: 'https://www.dgav.pt/animais/conteudo/animais-de-producao/abelhas/saude-animal/doencas-das-abelhas/' }]
+  },
+  {
+    id: 'apiario', category: 'Maneio', title: 'Escolha e acompanhamento do local do apiário',
+    summary: 'O local deve ser avaliado pela segurança, acesso, ambiente e regras aplicáveis à zona.',
+    answer: 'A localização de um apiário deve considerar segurança de pessoas e animais, acesso para o apicultor, exposição e recursos florais ao longo do ano. As regras de implantação e distâncias dependem da legislação e do município. Confirma sempre os requisitos locais com as entidades competentes.',
+    tags: ['localização', 'localizacao', 'local', 'apiário', 'apiario', 'instalação', 'instalacao', 'escolher terreno', 'flora', 'ambiente'],
+    sections: [
+      ['Avaliar o espaço', 'Observa o acesso, o relevo, a exposição ao sol e ao vento, a drenagem e a presença de pessoas, animais ou caminhos próximos. Uma visita em diferentes alturas do ano pode revelar condições que não são óbvias numa única ocasião.'],
+      ['Recursos e vizinhança', 'A variedade e a continuidade das plantas em flor influenciam os recursos disponíveis. Considera também a convivência com vizinhos e a segurança da entrada das colmeias.'],
+      ['Regras locais', 'Antes de instalar ou mover colmeias, confirma obrigações de registo, distâncias e regras municipais aplicáveis. A MAIA permite guardar a localização para organização, mas não valida se o local cumpre a lei.']
+    ],
+    references: [{ label: 'DGAV · Identificação e registo da atividade apícola', url: 'https://www.dgav.pt/animais/conteudo/animais-de-producao/abelhas/identificacao-registo-e-movimentacao-animal/registo/' }, { label: 'Comissão Europeia · Honey bees', url: 'https://food.ec.europa.eu/animals/live-animal-movements/honey-bees_en' }]
+  },
+  {
+    id: 'produtos', category: 'Produtos apícolas', title: 'Cera, pólen e própolis',
+    summary: 'Além do mel, a colónia produz ou recolhe outros materiais com funções próprias dentro da colmeia.',
+    answer: 'A cera é produzida pelas operárias e forma os favos. O pólen é recolhido nas flores e é importante para a alimentação da criação e das abelhas. A própolis resulta de resinas vegetais que as abelhas usam para revestir e vedar zonas da colmeia. A recolha destes produtos deve respeitar as necessidades da colónia e as regras de higiene.',
+    tags: ['cera', 'favos', 'pólen', 'polen', 'própolis', 'propolis', 'geleia real', 'produtos apícolas', 'produtos apicolas'],
+    sections: [
+      ['Cera e favos', 'As operárias produzem cera e moldam-na em favos. As células servem para armazenar recursos e criar novas abelhas. A cera também pode ser usada em produtos alimentares e outros usos, sujeitos às regras aplicáveis.'],
+      ['Pólen', 'O pólen é recolhido nas flores e transportado pelas abelhas. É uma fonte de nutrientes para a colónia, em especial durante a criação. A sua disponibilidade muda conforme as plantas e a época.'],
+      ['Própolis', 'A própolis é formada a partir de resinas vegetais recolhidas pelas abelhas. É usada na colmeia para revestir ou vedar pequenas zonas.'],
+      ['Geleia real e recolha', 'A geleia real é produzida por abelhas operárias jovens e participa na alimentação da criação. A recolha de produtos pode perturbar a colónia; deve ser feita com conhecimento e tendo em conta as suas necessidades.']
+    ],
+    references: [{ label: 'Comissão Europeia · Honey bees e produtos apícolas', url: 'https://food.ec.europa.eu/animals/live-animal-movements/honey-bees_en' }, { label: 'FAO · Value-added products from beekeeping', url: 'https://www.fao.org/4/W0076e/w0076e05.htm' }]
+  },
+  {
+    id: 'saude', category: 'Saúde apícola', title: 'Como registar sinais de alteração na colónia',
+    summary: 'Descreve o que observas e quando; diagnóstico de doenças requer avaliação e, por vezes, análise técnica.',
+    answer: 'Mudanças na atividade, criação, mortalidade ou aspeto dos favos podem ter várias causas e não permitem um diagnóstico por si só. Regista a colmeia, data, condições e observações sem mexer em material suspeito. Pede ajuda a um apicultor experiente ou técnico e consulta as orientações sanitárias atuais da DGAV.',
+    tags: ['doença', 'doenca', 'doenças', 'doencas', 'doenças das abelhas', 'doencas das abelhas', 'saúde', 'saude', 'saúde das abelhas', 'sinais', 'sinais de doença', 'mortalidade', 'abelhas mortas', 'abelhas a morrer', 'abelhas doentes', 'colmeia fraca', 'criação irregular', 'diagnóstico', 'diagnostico'],
+    sections: [
+      ['Observa e regista', 'Regista factos concretos: atividade à entrada, número aproximado de abelhas mortas, aspeto geral, data, condições meteorológicas e o que mudou desde a última visita. Evita afirmar uma causa sem confirmação.'],
+      ['Evita espalhar problemas', 'Se suspeitares de doença, evita partilhar ferramentas ou movimentar favos e colónias sem aconselhamento. Não transportes material suspeito para outro apiário. Pede instruções a um técnico ou organização de apicultores.'],
+      ['Apoio especializado', 'As doenças das abelhas podem estar sujeitas a medidas sanitárias específicas. Consulta a DGAV e segue as orientações oficiais atuais. A MAIA guarda notas, mas não diagnostica nem recomenda medicamentos.']
+    ],
+    references: [{ label: 'DGAV · Doenças das abelhas e Programa Sanitário Apícola', url: 'https://www.dgav.pt/animais/conteudo/animais-de-producao/abelhas/saude-animal/doencas-das-abelhas/' }, { label: 'DGAV · Folhetos técnicos sobre animais', url: 'https://www.dgav.pt/documentacao/conteudo/folhetos-e-marcadores/folhetos-animais/' }]
+  },
+  {
+    id: 'introducao', category: 'Primeiros passos', title: 'O que é a apicultura',
+    summary: 'A apicultura acompanha colónias de abelhas, promove a sua saúde e pode produzir mel e outros produtos apícolas.',
+    answer: 'A apicultura é a atividade de cuidar e acompanhar colónias de abelhas em colmeias. Pode apoiar a polinização e a produção de mel, cera, pólen e própolis. Exige aprendizagem, atenção à segurança, registos e cumprimento das regras sanitárias e de registo em vigor.',
+    tags: ['apicultura', 'apicultor', 'começar', 'comecar', 'iniciante', 'primeiros passos', 'atividade apícola'],
+    sections: [
+      ['O trabalho do apicultor', 'O apicultor observa as colónias, mantém registos, acompanha alimento e saúde, cuida do equipamento e organiza o apiário. A gestão muda com a região, o clima e a época do ano.'],
+      ['Aprender em segurança', 'Antes de manusear colmeias, aprende com um apicultor experiente ou uma organização local. Usa equipamento adequado e não te aproximes de colónias sem acompanhamento e autorização.'],
+      ['Organização e regras', 'A identificação de cada colmeia e os registos de visitas facilitam o acompanhamento. Em Portugal existem obrigações próprias para a atividade: confirma os procedimentos atuais junto da DGAV e do IFAP.']
+    ],
+    references: [{ label: 'FAO · Boas práticas apícolas', url: 'https://www.fao.org/family-farming/detail/en/c/1755582/' }, { label: 'DGAV · Identificação e registo apícola', url: 'https://www.dgav.pt/animais/conteudo/animais-de-producao/abelhas/identificacao-registo-e-movimentacao-animal/registo/' }]
+  },
+  {
+    id: 'rainha', category: 'Biologia', title: 'A rainha: função e observação',
+    summary: 'A rainha é a fêmea reprodutora da colónia; a sua presença deve ser avaliada em conjunto com outros sinais.',
+    answer: 'A rainha põe ovos e contribui para a organização da colónia através de sinais químicos. O apicultor nem sempre precisa de a encontrar numa visita: ovos recentes, criação e comportamento geral podem ajudar a avaliar a situação. Um sinal isolado não confirma se a colónia está bem ou mal.',
+    tags: ['rainha', 'abelha rainha', 'rainha da colmeia', 'postura', 'ovos', 'substituição da rainha', 'orfandade'],
+    sections: [
+      ['Função', 'A rainha é a fêmea reprodutora da colónia e deposita ovos. Os sinais químicos que produz participam na coordenação da colónia. A postura varia com a época, recursos e estado da colónia.'],
+      ['Como observar', 'Ovos e criação recente podem ser observações úteis, mas não substituem uma avaliação completa. A rainha pode estar presente mesmo quando não é encontrada durante a inspeção.'],
+      ['Evita conclusões rápidas', 'Uma alteração de postura pode ter várias explicações. Regista o que viste e procura aconselhamento de uma pessoa experiente antes de substituir rainhas ou fazer intervenções.']
+    ],
+    references: [{ label: 'Penn State Extension · Beekeeping Basics', url: 'https://extension.psu.edu/beekeeping-basics' }, { label: 'FAO · Maneio de colónias', url: 'https://www.fao.org/4/T0104E/T0104E00.htm' }]
+  },
+  {
+    id: 'operarias', category: 'Biologia', title: 'O trabalho das abelhas operárias',
+    summary: 'As operárias realizam tarefas diferentes ao longo da vida e respondem às necessidades da colónia.',
+    answer: 'As operárias são fêmeas que limpam células, alimentam a criação, constroem favos, guardam a entrada e recolhem recursos. A tarefa pode variar com a idade e as necessidades da colónia. As abelhas que vemos a entrar e sair são sobretudo forrageiras.',
+    tags: ['operária', 'operaria', 'operárias', 'operarias', 'trabalho', 'tarefas', 'forrageiras', 'abelha trabalhadora'],
+    sections: [
+      ['Tarefas dentro da colmeia', 'As operárias podem limpar células, cuidar das larvas, produzir cera, armazenar recursos e defender a entrada. Estas tarefas mudam ao longo do tempo e conforme as necessidades.'],
+      ['Recolha no exterior', 'As forrageiras procuram néctar, pólen, água e resinas. A atividade exterior observada depende do tempo, da hora e das plantas disponíveis.'],
+      ['Como interpretar', 'Uma entrada com pouca atividade num momento isolado não prova que exista um problema. Compara observações feitas em condições semelhantes e regista a época e o tempo.']
+    ],
+    references: [{ label: 'Penn State Extension · Beekeeping Basics', url: 'https://extension.psu.edu/beekeeping-basics' }, { label: 'Comissão Europeia · Honey bees', url: 'https://food.ec.europa.eu/animals/live-animal-movements/honey-bees_en' }]
+  },
+  {
+    id: 'zangoes', category: 'Biologia', title: 'Zangãos: papel na colónia',
+    summary: 'Os zangãos são os machos da abelha melífera e têm um papel ligado à reprodução.',
+    answer: 'Os zangãos são abelhas macho. O seu papel biológico principal é participar na reprodução com rainhas durante os voos de acasalamento. A presença e quantidade de zangãos variam com a época e o estado da colónia.',
+    tags: ['zangão', 'zangao', 'zangãos', 'zangoes', 'machos', 'reprodução', 'reproducao', 'acasalamento'],
+    sections: [
+      ['Como os reconhecer', 'Os zangãos tendem a ter corpo mais robusto e olhos grandes em comparação com as operárias. A identificação visual pode ser difícil para quem está a começar.'],
+      ['Função e época', 'Os zangãos participam na reprodução. A sua presença depende do ciclo da colónia e das condições da estação; não são simplesmente abelhas sem função.'],
+      ['Observação', 'Regista a presença de zangãos como parte da observação geral. Não removas criação ou alteres a colónia com base apenas num guia ou numa fotografia.']
+    ],
+    references: [{ label: 'Penn State Extension · Beekeeping Basics', url: 'https://extension.psu.edu/beekeeping-basics' }]
+  },
+  {
+    id: 'comunicacao', category: 'Comportamento', title: 'Como as abelhas comunicam',
+    summary: 'As abelhas usam sinais químicos, movimentos e sons para coordenar atividades da colónia.',
+    answer: 'As abelhas comunicam através de sinais químicos e comportamentos. As danças das forrageiras podem transmitir informação sobre recursos, enquanto feromonas e contacto ajudam a coordenar tarefas e a organização da colónia. A comunicação não é uma linguagem humana.',
+    tags: ['comunicação', 'comunicacao', 'dança', 'danca', 'dança das abelhas', 'feromonas', 'linguagem', 'orientação', 'orientacao'],
+    sections: [
+      ['Dança das forrageiras', 'Algumas danças realizadas no favo ajudam a informar outras abelhas sobre a direção e a distância aproximada de recursos. A interpretação depende do contexto e é estudada por observação do comportamento.'],
+      ['Sinais químicos', 'Feromonas e outros sinais químicos participam na coordenação da colónia, incluindo a relação entre a rainha, as operárias e a criação.'],
+      ['Orientação', 'As abelhas usam referências visuais e ambientais para se orientar. Mudanças fortes no ambiente podem afetar a familiaridade com o local.']
+    ],
+    references: [{ label: 'Comissão Europeia · Honey bees', url: 'https://food.ec.europa.eu/animals/live-animal-movements/honey-bees_en' }, { label: 'FAO · Beekeeping', url: 'https://www.fao.org/4/T0104E/T0104E00.htm' }]
+  },
+  {
+    id: 'abelhas-nativas', category: 'Ecologia', title: 'Abelhas melíferas, abelhões e abelhas solitárias',
+    summary: 'Existem muitos tipos de abelhas; nem todas vivem em colmeias ou produzem mel colhido por apicultores.',
+    answer: 'A abelha melífera vive em colónias que podem ser manejadas em colmeias. Os abelhões formam colónias menores e muitas abelhas silvestres são solitárias, usando ninhos próprios. Estes grupos diferem no comportamento e todos podem contribuir para a polinização.',
+    tags: ['abelhas silvestres', 'abelhas selvagens', 'abelhas nativas', 'abelhas solitárias', 'abelhas solitarias', 'abelhão', 'abelhao', 'bombus', 'espécies', 'especies', 'tipos de abelhas'],
+    sections: [
+      ['Abelha melífera', 'A abelha melífera é social e vive numa colónia organizada. É a espécie mais associada à apicultura e à produção de mel em colmeias.'],
+      ['Abelhões e espécies solitárias', 'Os abelhões formam colónias geralmente menores e sazonais. Muitas outras espécies de abelhas vivem sozinhas e fazem ninhos em cavidades, solo ou caules.'],
+      ['Valor ecológico', 'Diferentes polinizadores visitam diferentes flores e respondem de maneira distinta ao ambiente. A conservação de habitats florais beneficia a diversidade de polinizadores.'],
+      ['Abelhas em Portugal', 'A DGAV disponibiliza informação sobre recursos genéticos e raças autóctones de abelhas. Para identificar uma espécie, usa uma fonte especializada ou pede ajuda a um especialista.']
+    ],
+    references: [{ label: 'DGAV · Recursos genéticos e abelhas autóctones', url: 'https://www.dgav.pt/animais/conteudo/recursos-geneticos-animais/racas-autoctones/abelhas/' }, { label: 'Comissão Europeia · Proteção das abelhas', url: 'https://food.ec.europa.eu/plants/pesticides/protection-bees_en' }]
+  },
+  {
+    id: 'equipamento', category: 'Primeiros passos', title: 'Equipamento básico do apiário',
+    summary: 'O equipamento serve para proteger o apicultor, permitir observações cuidadosas e manter as colmeias organizadas.',
+    answer: 'O equipamento depende do tipo de colmeia e do trabalho. Em geral, o apicultor usa roupa e proteção adequadas, ferramentas de inspeção e material de registo. Escolhe equipamento com orientação de um apicultor experiente e aprende a usá-lo antes de trabalhar com abelhas.',
+    tags: ['equipamento', 'material', 'fato', 'fato de apicultor', 'véu', 'veu', 'luvas', 'fumigador', 'formão', 'formao', 'quadros'],
+    sections: [
+      ['Proteção pessoal', 'A roupa deve cobrir o corpo e a proteção da cabeça e do rosto deve estar bem colocada. O equipamento adequado não elimina o risco de picadas, por isso a aprendizagem e a supervisão continuam importantes.'],
+      ['Ferramentas e organização', 'As ferramentas usadas para abrir e observar uma colmeia devem estar limpas e organizadas. Evita deixar equipamento espalhado ou exposto entre colmeias.'],
+      ['Aprender antes de usar', 'A escolha de fato, luvas e ferramentas pode variar com a atividade e o utilizador. Pede demonstração a um apicultor experiente e segue as recomendações do fabricante.']
+    ],
+    references: [{ label: 'Penn State Extension · Beekeeping Basics', url: 'https://extension.psu.edu/beekeeping-basics' }, { label: 'FAO · Boas práticas apícolas', url: 'https://www.fao.org/family-farming/detail/en/c/1755582/' }]
+  },
+  {
+    id: 'higiene', category: 'Saúde apícola', title: 'Higiene e biossegurança no apiário',
+    summary: 'Limpeza, registos e cuidado na movimentação de material ajudam a reduzir riscos entre colónias.',
+    answer: 'A higiene apícola inclui manter ferramentas e materiais em bom estado, evitar a troca descuidada de favos e acompanhar a saúde das colónias. Se suspeitares de uma doença, não movas material entre apiários e procura orientação técnica. Segue sempre métodos oficiais e seguros de limpeza.',
+    tags: ['higiene', 'biossegurança', 'biosseguranca', 'limpeza', 'desinfeção', 'desinfeccao', 'favos velhos', 'cera velha', 'material contaminado'],
+    sections: [
+      ['Entre visitas', 'Mantém o material organizado e verifica se está limpo e em bom estado. Evita transferir quadros ou utensílios entre colónias sem considerar o risco sanitário.'],
+      ['Suspeita de doença', 'Se observares sinais invulgares, interrompe a movimentação de material suspeito e pede orientação a um técnico, organização de apicultores ou autoridade competente.'],
+      ['Limpeza segura', 'Os métodos de limpeza e desinfeção dependem do material e do risco. Alguns produtos ou técnicas são perigosos se usados sem formação; não prepares soluções nem uses fogo ou químicos sem supervisão e indicação oficial.']
+    ],
+    references: [{ label: 'DGAV · Doenças das abelhas', url: 'https://www.dgav.pt/animais/conteudo/animais-de-producao/abelhas/saude-animal/doencas-das-abelhas/' }, { label: 'FAO · Boas práticas apícolas', url: 'https://www.fao.org/family-farming/detail/en/c/1755582/' }]
+  },
+  {
+    id: 'loques', category: 'Saúde apícola', title: 'Loque americana e loque europeia',
+    summary: 'São doenças da criação que exigem avaliação especializada e cumprimento de medidas sanitárias.',
+    answer: 'A loque americana e a loque europeia são doenças que afetam a criação das abelhas. Alterações no padrão da criação podem ter várias causas e não permitem confirmar a doença apenas por fotografia. Se suspeitares, não troques favos nem material e contacta um técnico ou a autoridade sanitária.',
+    tags: ['loque', 'loque americana', 'loque europeia', 'criação irregular', 'larvas mortas', 'doença da criação'],
+    sections: [
+      ['O que afetam', 'As loques são doenças associadas à criação. A distinção e confirmação não devem ser feitas apenas com uma descrição informal; a avaliação pode exigir análise laboratorial.'],
+      ['O que registar', 'Anota a colmeia, a data e o que observaste sem retirar ou transportar favos suspeitos. Uma fotografia pode documentar, mas não confirma o agente causador.'],
+      ['Pedir orientação', 'A DGAV publica folhetos e orientações sobre doenças das abelhas. Segue as instruções oficiais e pede ajuda a um adulto responsável e a um técnico apícola. Não apliques medicamentos nem destruas material por iniciativa própria.']
+    ],
+    references: [{ label: 'DGAV · Doenças das abelhas', url: 'https://www.dgav.pt/animais/conteudo/animais-de-producao/abelhas/saude-animal/doencas-das-abelhas/' }, { label: 'DGAV · Folhetos técnicos sobre abelhas', url: 'https://www.dgav.pt/documentacao/conteudo/folhetos-e-marcadores/folhetos-animais/' }]
+  },
+  {
+    id: 'velutina', category: 'Saúde apícola', title: 'Vespa velutina: observar e comunicar',
+    summary: 'Se suspeitares da presença de vespa velutina ou de um ninho, mantém distância e consulta os canais oficiais.',
+    answer: 'A vespa velutina, também chamada vespa asiática, é uma espécie exótica invasora acompanhada pelas autoridades em Portugal. Não tentes capturar vespas nem destruir ninhos. Regista a localização a uma distância segura, informa um adulto e consulta a informação e os canais de comunicação da DGAV ou do município.',
+    tags: ['vespa velutina', 'vespa asiática', 'vespa asiatica', 'vespão asiático', 'vespao asiatico', 'ninho de vespas', 'vespa', 'ninho'],
+    sections: [
+      ['Se encontrares um ninho', 'Afasta-te e mantém pessoas e animais longe. Não toques, não bloqueies a entrada e não tentes remover o ninho. A destruição deve ficar a cargo de equipas competentes.'],
+      ['O que registar', 'Se for seguro, anota o local, a data e uma descrição ou fotografia tirada de longe. Não te aproximes para obter uma imagem melhor. Pede a um adulto que contacte os serviços competentes.'],
+      ['Identificação', 'Uma fotografia distante pode não permitir distinguir espécies semelhantes. Consulta os materiais de identificação da DGAV e segue o procedimento oficial em vigor na tua região.']
+    ],
+    references: [{ label: 'DGAV · Abelhas e vespa velutina', url: 'https://www.dgav.pt/animais/conteudo/animais-de-producao/abelhas/' }, { label: 'DGAV · Folhetos sobre vespa velutina', url: 'https://www.dgav.pt/documentacao/conteudo/folhetos-e-marcadores/folhetos-animais/' }]
+  },
+  {
+    id: 'aethina', category: 'Saúde apícola', title: 'Pequeno escaravelho da colmeia',
+    summary: 'Aethina tumida é uma praga exótica de notificação obrigatória na União Europeia; qualquer suspeita deve ser comunicada.',
+    answer: 'O pequeno escaravelho da colmeia, Aethina tumida, é uma praga exótica que pode afetar colónias e produtos apícolas. A sua presença é de notificação obrigatória na União Europeia. Não manipules nem transportes material suspeito; informa imediatamente um adulto responsável e contacta a DGAV.',
+    tags: ['aethina tumida', 'pequeno escaravelho', 'escaravelho da colmeia', 'small hive beetle', 'praga exótica', 'notificação obrigatória'],
+    sections: [
+      ['Porque é importante', 'A Comissão Europeia indica que a infestação por Aethina tumida é de notificação obrigatória na UE. A prevenção da propagação depende de comunicação rápida e do cumprimento das instruções oficiais.'],
+      ['Se suspeitares', 'Não abras, transportes ou troques material suspeito com outras colónias. Guarda distância, regista o local se for seguro e pede a um adulto para contactar a DGAV.'],
+      ['Identificação e resposta', 'A confirmação e as medidas a aplicar são responsabilidade das autoridades e de profissionais habilitados. Não uses armadilhas ou produtos por iniciativa própria.']
+    ],
+    references: [{ label: 'Comissão Europeia · Honey bees e surtos de Aethina tumida', url: 'https://food.ec.europa.eu/animals/live-animal-movements/honey-bees_en' }, { label: 'DGAV · Doenças das abelhas', url: 'https://www.dgav.pt/animais/conteudo/animais-de-producao/abelhas/saude-animal/doencas-das-abelhas/' }]
+  },
+  {
+    id: 'traca', category: 'Saúde apícola', title: 'Traça da cera',
+    summary: 'A traça da cera pode afetar favos e material armazenado, sobretudo quando fica desprotegido.',
+    answer: 'As larvas de traça da cera podem danificar favos, especialmente em material armazenado ou pouco protegido. A avaliação depende do estado da colónia e dos favos. Mantém o apiário e o material organizados e pede orientação antes de aplicar qualquer produto ou método de controlo.',
+    tags: ['traça da cera', 'traca da cera', 'traça', 'traca', 'larvas nos favos', 'favos roídos', 'cera', 'mariposa da cera'],
+    sections: [
+      ['Onde observar', 'Sinais em favos armazenados podem incluir galerias, fios de seda ou larvas, mas outros danos podem parecer semelhantes. A avaliação deve considerar a força da colónia e as condições do material.'],
+      ['Prevenção e armazenamento', 'Organiza o material, evita deixar favos expostos e segue recomendações técnicas para armazenamento seguro. As condições e métodos adequados variam conforme o favo e o equipamento.'],
+      ['Evitar químicos improvisados', 'Não uses naftalina, pesticidas domésticos ou outros químicos em favos sem indicação oficial: podem contaminar cera e mel. Pede ajuda a um apicultor experiente.']
+    ],
+    references: [{ label: 'Penn State Extension · Beekeeping and common pests', url: 'https://extension.psu.edu/beekeeping-honey-bees' }, { label: 'FAO · Qualidade dos produtos apícolas', url: 'https://www.fao.org/4/W0076e/w0076e05.htm' }]
+  },
+  {
+    id: 'pesticidas', category: 'Ecologia', title: 'Pesticidas e proteção dos polinizadores',
+    summary: 'A exposição a produtos fitofarmacêuticos pode representar riscos para abelhas; segue sempre o rótulo e as regras oficiais.',
+    answer: 'Alguns produtos fitofarmacêuticos podem afetar abelhas e outros polinizadores. A aplicação está sujeita a regras e instruções do rótulo. Não pulverizes colmeias nem uses pesticidas por iniciativa própria; se observares mortalidade invulgar, regista a situação e informa um adulto e as entidades competentes.',
+    tags: ['pesticidas', 'fitofarmacêuticos', 'fitofarmaceuticos', 'veneno', 'pulverização', 'pulverizacao', 'abelhas mortas', 'polinizadores', 'agrotóxicos'],
+    sections: [
+      ['Prevenção', 'A proteção das abelhas envolve avaliação de riscos, cumprimento das condições de utilização e atenção à presença de polinizadores. Agricultores e apicultores podem comunicar entre si sobre a atividade e o apiário.'],
+      ['Suspeita de exposição', 'Se encontrares abelhas mortas ou atividade anormal após uma aplicação próxima, não toques em produtos ou recipientes. Regista data e local, tira fotografias de uma distância segura e pede a um adulto para contactar os serviços competentes.'],
+      ['Regras', 'As regras variam com o produto, a cultura e a legislação aplicável. Consulta a DGAV e a informação oficial atual; não uses este guia para escolher ou aplicar um produto.']
+    ],
+    references: [{ label: 'Comissão Europeia · Proteção das abelhas e pesticidas', url: 'https://food.ec.europa.eu/plants/pesticides/protection-bees_en' }, { label: 'DGAV · Doenças das abelhas', url: 'https://www.dgav.pt/animais/conteudo/animais-de-producao/abelhas/saude-animal/doencas-das-abelhas/' }]
+  },
+  {
+    id: 'mel-higiene', category: 'Produtos apícolas', title: 'Higiene na extração e armazenamento do mel',
+    summary: 'O mel deve ser protegido de humidade, sujidade e contaminação durante a colheita, extração e armazenamento.',
+    answer: 'A qualidade do mel pode ser afetada por humidade, sujidade, recipientes inadequados e contacto com animais ou produtos químicos. Usa utensílios limpos e próprios para alimentos e consulta as regras portuguesas de higiene e comercialização antes de produzir para venda.',
+    tags: ['higiene do mel', 'extração do mel', 'extracao do mel', 'armazenamento do mel', 'qualidade do mel', 'mel húmido', 'mel humido', 'processamento'],
+    sections: [
+      ['Durante a colheita', 'Evita que quadros, recipientes ou utensílios entrem em contacto com o solo, poeiras, água ou animais. Mantém o mel protegido durante transporte e processamento.'],
+      ['Humidade e conservação', 'A humidade do ambiente e o manuseamento podem afetar a qualidade. Guarda o mel em recipientes limpos, fechados e apropriados para alimentos, seguindo as regras aplicáveis.'],
+      ['Produção e venda', 'A produção destinada à venda pode ter requisitos legais e de higiene específicos. Confirma procedimentos atualizados com a DGAV antes de iniciar atividade comercial.']
+    ],
+    references: [{ label: 'FAO · Qualidade e processamento de produtos apícolas', url: 'https://www.fao.org/4/W0076e/w0076e05.htm' }, { label: 'DGAV · Obrigações de produtores de mel', url: 'https://www.dgav.pt/alimentos/conteudo/generos-alimenticios/regras-especificas-por-tipo-de-alimentos/mel/mel-obrigacoes-do-operador-produtor/a-atividade-apicola/' }]
+  },
+  {
+    id: 'flora', category: 'Ecologia', title: 'Floração e recursos para as abelhas',
+    summary: 'Néctar e pólen disponíveis variam com as plantas, a região, o clima e a época do ano.',
+    answer: 'As abelhas dependem de plantas em flor para recolher néctar e pólen. A disponibilidade muda ao longo do ano e entre locais, e uma seca ou chuva prolongada pode alterar as visitas. Observa as plantas em flor perto do apiário e regista períodos de escassez para interpretar o peso e a atividade.',
+    tags: ['flora', 'plantas em flor', 'floração', 'floracao', 'flores para abelhas', 'néctar', 'nectar', 'pólen', 'polen', 'pastagem apícola'],
+    sections: [
+      ['Recursos distintos', 'O néctar fornece energia e o pólen fornece nutrientes. As plantas não florescem todas ao mesmo tempo e nem todas oferecem os mesmos recursos.'],
+      ['Observar a paisagem', 'Faz uma lista simples das plantas em flor observadas, das datas e das condições meteorológicas. A MAIA pode guardar uma nota numa visita, mas não identifica plantas automaticamente.'],
+      ['Plantação e biodiversidade', 'Uma paisagem com variedade de plantas e períodos de floração diferentes pode ampliar os recursos disponíveis. Escolhe espécies adequadas à região e evita introduzir plantas invasoras.']
+    ],
+    references: [{ label: 'Comissão Europeia · Proteção das abelhas', url: 'https://food.ec.europa.eu/plants/pesticides/protection-bees_en' }, { label: 'Comissão Europeia · Honey bees', url: 'https://food.ec.europa.eu/animals/live-animal-movements/honey-bees_en' }]
+  },
+  {
+    id: 'inverno', category: 'Maneio', title: 'Como a colónia atravessa o inverno',
+    summary: 'Com frio e menos flores, as abelhas reduzem as saídas e agrupam-se; a colónia depende das reservas.',
+    answer: 'Quando a temperatura baixa, as abelhas podem formar um aglomerado para conservar calor e reduzir a atividade exterior. A colónia usa as reservas de alimento durante períodos com poucas flores. Evita abrir a colmeia sem necessidade e pede ajuda experiente para avaliar reservas e qualquer intervenção.',
+    tags: ['inverno', 'frio', 'frio na colmeia', 'aglomerado', 'cacho de inverno', 'cluster', 'hibernação', 'hibernacao'],
+    sections: [
+      ['Aglomerado de inverno', 'As abelhas aproximam-se e formam um aglomerado que ajuda a conservar calor. A posição e dimensão do aglomerado podem mudar com a temperatura e o acesso às reservas.'],
+      ['Reservas e observação', 'O peso pode ajudar a acompanhar tendências, mas não mostra exatamente onde estão as reservas nem se o alimento está acessível. Compara leituras e segue recomendações locais.'],
+      ['Evitar perturbação', 'Abre a colmeia apenas quando houver razão e condições apropriadas. A época e o clima variam entre regiões; consulta um apicultor experiente para um plano local.']
+    ],
+    references: [{ label: 'Penn State Extension · Maneio sazonal de abelhas', url: 'https://extension.psu.edu/honey-bee-management-throughout-the-seasons' }, { label: 'FAO · Maneio de colónias', url: 'https://www.fao.org/4/T0104E/T0104E00.htm' }]
+  },
+  {
+    id: 'picadas', category: 'Segurança', title: 'Segurança junto de colmeias e enxames',
+    summary: 'Mantém distância e usa proteção adequada; o trabalho com colmeias deve ser acompanhado por alguém experiente.',
+    answer: 'As abelhas podem picar quando se sentem ameaçadas. Não te aproximes de uma colmeia ou enxame sem autorização, formação e equipamento adequado. Afasta outras pessoas e animais. Se alguém tiver uma reação forte ou dificuldade em respirar após uma picada, avisa imediatamente um adulto e contacta os serviços de emergência.',
+    tags: ['picada', 'picadas', 'ferroada', 'ferroadas', 'picar', 'segurança', 'alergia', 'inchaço', 'inchar', 'enxame perto de casa'],
+    sections: [
+      ['Distância e supervisão', 'Não toques nem perturbes colmeias, enxames ou ninhos. O trabalho no apiário deve ser feito por um apicultor experiente, com equipamento de proteção e atenção às pessoas próximas.'],
+      ['Picada', 'Se ocorrer uma picada, informa um adulto. Reações podem variar. Dificuldade em respirar, inchaço rápido ou mal-estar intenso são sinais para procurar ajuda de emergência imediatamente.'],
+      ['Enxame encontrado', 'Afasta-te calmamente e contacta um apicultor ou as entidades locais. Não tentes capturar ou afugentar as abelhas.']
+    ],
+    references: [{ label: 'Penn State Extension · Beekeeping Basics', url: 'https://extension.psu.edu/beekeeping-basics' }]
+  },
+  {
+    id: 'fumigador', category: 'Segurança', title: 'Fumigador: uso apenas com formação',
+    summary: 'O fumigador envolve calor, fumo e risco de incêndio; deve ser usado apenas com supervisão e orientação.',
+    answer: 'O fumigador é uma ferramenta usada por apicultores em algumas inspeções, mas envolve fogo, fumo e risco de queimaduras ou incêndio. Não o acendas nem o manuseies sem supervisão de um adulto experiente e sem cumprir as regras locais de prevenção de incêndios.',
+    tags: ['fumigador', 'fumo', 'fumaça', 'fumador', 'fogo', 'acender fumigador', 'queimadura', 'segurança do apiário'],
+    sections: [
+      ['Para que serve', 'O fumigador produz fumo usado por apicultores durante alguns trabalhos. Não substitui técnica, proteção pessoal nem uma razão clara para abrir a colmeia.'],
+      ['Risco de incêndio', 'Materiais secos e vegetação podem incendiar-se facilmente. As restrições de fogo variam conforme o local e as condições. Nunca uses um fumigador sem supervisão e sem cumprir as regras de segurança.'],
+      ['Aprender com supervisão', 'Pede a um adulto experiente que demonstre o equipamento e as medidas de prevenção adequadas. A MAIA não fornece instruções para acender ou alimentar um fumigador.']
+    ],
+    references: [{ label: 'Penn State Extension · Beekeeping Basics', url: 'https://extension.psu.edu/beekeeping-basics' }, { label: 'FAO · Boas práticas apícolas', url: 'https://www.fao.org/family-farming/detail/en/c/1755582/' }]
+  },
+  {
+    id: 'componentes', category: 'Primeiros passos', title: 'Partes de uma colmeia',
+    summary: 'A colmeia junta caixas, quadros ou barras, base, entrada e cobertura; a configuração depende do modelo usado.',
+    answer: 'Uma colmeia moderna de quadros costuma ter uma base com entrada, uma ou mais caixas, quadros com favos e uma cobertura. Há modelos diferentes, incluindo colmeias de barras superiores e colmeias tradicionais. Aprende primeiro o modelo instalado no apiário antes de mover peças ou quadros.',
+    tags: ['partes da colmeia', 'componentes da colmeia', 'caixa', 'alça', 'melgueira', 'ninho', 'quadros', 'base', 'entrada', 'tampa', 'cobertura'],
+    sections: [
+      ['Base e entrada', 'A base suporta a colmeia e a entrada é a passagem das abelhas. A forma e a ventilação variam entre modelos.'],
+      ['Caixas, quadros e favos', 'As caixas dão espaço à colónia. Em colmeias de quadros, estes podem ser retirados individualmente para observação por uma pessoa formada; outros modelos usam barras superiores ou favos fixos.'],
+      ['Cobertura e acessórios', 'A tampa protege o interior das condições exteriores. As peças e os nomes podem variar entre sistemas, por isso confirma o modelo antes de encomendar ou alterar componentes.']
+    ],
+    references: [{ label: 'FAO · Tipos de colmeias e equipamento', url: 'https://www.fao.org/4/t0104e/T0104E00.htm' }, { label: 'Penn State Extension · Beekeeping Basics', url: 'https://extension.psu.edu/beekeeping-basics' }]
+  },
+  {
+    id: 'modelos-colmeia', category: 'Primeiros passos', title: 'Modelos de colmeia',
+    summary: 'Existem colmeias de quadros móveis, barras superiores e favos fixos; cada sistema tem práticas e equipamento próprios.',
+    answer: 'Os modelos de colmeia diferem na forma como os favos são construídos e observados. Quadros móveis facilitam a inspeção individual e o regresso dos favos; sistemas de barras superiores e colmeias tradicionais têm outras características. A escolha depende da região, experiência, objetivo e disponibilidade de peças.',
+    tags: ['tipos de colmeia', 'modelos de colmeia', 'colmeia langstroth', 'quadros móveis', 'quadros moveis', 'barras superiores', 'top bar', 'colmeia tradicional', 'favos fixos'],
+    sections: [
+      ['Quadros móveis', 'Os favos ficam em quadros removíveis, permitindo inspecionar e gerir favos individualmente por uma pessoa experiente. O material e as dimensões devem ser compatíveis com a colmeia.'],
+      ['Barras superiores e favos fixos', 'Noutros sistemas, os favos podem estar suspensos em barras ou fixos na estrutura. A maneira de inspecionar, colher e manter o equipamento é diferente.'],
+      ['Como escolher', 'Não existe um modelo universalmente melhor para todas as regiões e apicultores. Aprende com uma organização local, considera a disponibilidade de peças e evita misturar componentes incompatíveis.']
+    ],
+    references: [{ label: 'FAO · Vantagens e diferenças entre colmeias de quadros e barras', url: 'https://www.fao.org/4/t0104e/T0104E00.htm' }, { label: 'FAO · Beekeeping and sustainable livelihoods', url: 'https://www.fao.org/4/y5110e/y5110e0b.htm' }]
+  },
+  {
+    id: 'forca-colonia', category: 'Maneio', title: 'Acompanhar a força da colónia',
+    summary: 'A força não se mede por um único número: observa criação, população, reservas, atividade e evolução ao longo do tempo.',
+    answer: 'Para acompanhar a força de uma colónia, um apicultor avalia vários sinais em conjunto, como população adulta, criação, reservas, atividade e época do ano. Uma leitura de peso ou uma visita isolada não basta para diagnosticar um problema. Regista tendências e compara a mesma colmeia em condições semelhantes.',
+    tags: ['força da colónia', 'forca da colonia', 'colónia fraca', 'colonia fraca', 'população', 'populacao', 'força da colmeia', 'forca da colmeia', 'enfraquecida', 'poucas abelhas'],
+    sections: [
+      ['Observar vários sinais', 'A quantidade de abelhas adultas, a criação, as reservas e o padrão geral devem ser considerados em conjunto. A interpretação muda conforme a estação e o objetivo da visita.'],
+      ['Comparar ao longo do tempo', 'Registos consistentes ajudam a distinguir uma mudança temporária de uma tendência. Anota a data, o tempo, a atividade e as observações da colmeia.'],
+      ['Pedir avaliação', 'Não há um único limite universal que permita classificar todas as colónias. Se observares um enfraquecimento persistente ou mortalidade, pede a um apicultor experiente ou técnico para avaliar.']
+    ],
+    references: [{ label: 'FAO · Boas práticas e maneio de colónias', url: 'https://www.fao.org/family-farming/detail/en/c/1755582/' }, { label: 'Penn State Extension · Beekeeping Basics', url: 'https://extension.psu.edu/beekeeping-basics' }]
+  },
+  {
+    id: 'agua-abelhas', category: 'Maneio', title: 'Água e apiário',
+    summary: 'As abelhas recolhem água; a localização do apiário pode considerar fontes acessíveis e seguras ao longo do ano.',
+    answer: 'As abelhas recolhem água, além de néctar, pólen e resinas. Uma fonte de água próxima pode ser útil, sobretudo quando outras fontes variam com o tempo. Observa a disponibilidade local e pede orientação sobre como oferecer acesso seguro sem criar água parada ou risco para pessoas e animais.',
+    tags: ['água para abelhas', 'agua para abelhas', 'abeberamento', 'bebedouro', 'água no apiário', 'agua no apiario', 'sede', 'hidratação', 'hidratacao'],
+    sections: [
+      ['Necessidade de água', 'As abelhas recolhem água para as necessidades da colónia. O local e a época influenciam as fontes disponíveis.'],
+      ['Local do apiário', 'Ao avaliar o local, considera se existe uma fonte de água próxima e como varia ao longo do ano. A FAO inclui a disponibilidade de água entre os fatores de escolha de um local para apiário.'],
+      ['Segurança e observação', 'Qualquer fonte artificial deve ser estável e mantida limpa, evitando riscos de afogamento, água estagnada e acesso de crianças ou animais. Pede a um adulto experiente que avalie uma solução adequada à zona.']
+    ],
+    references: [{ label: 'FAO · Beekeeping and sustainable livelihoods', url: 'https://www.fao.org/4/y5110e/y5110e0b.htm' }]
+  },
+  {
+    id: 'fluxo-nectar', category: 'Ecologia', title: 'Floração, néctar e fluxo de mel',
+    summary: 'A entrada de néctar depende das plantas em flor, do clima e da região; o peso pode refletir várias mudanças.',
+    answer: 'Durante uma floração favorável, as abelhas podem recolher mais néctar e armazená-lo nos favos. A intensidade e duração variam entre plantas, zonas e anos. Acompanhar o peso, a atividade e as flores observadas ajuda a interpretar tendências, mas não identifica sozinho a origem do néctar.',
+    tags: ['fluxo de néctar', 'fluxo de nectar', 'fluxo de mel', 'entrada de néctar', 'entrada de nectar', 'melada', 'floração principal', 'florações', 'nectar flow'],
+    sections: [
+      ['O que é um fluxo', 'Apicultores usam “fluxo” para descrever períodos em que recursos florais estão disponíveis e as abelhas recolhem néctar. O padrão depende das plantas e das condições meteorológicas.'],
+      ['Ler peso e atividade', 'Uma subida de peso pode coincidir com entrada de néctar, mas chuva, equipamento e outras condições também influenciam a balança. Compara com observações das flores e com as datas.'],
+      ['Calendário local', 'A mesma planta pode florescer em alturas diferentes consoante a região e o ano. Usa observações locais em vez de copiar datas de outro país.']
+    ],
+    references: [{ label: 'Penn State Extension · Maneio sazonal de abelhas', url: 'https://extension.psu.edu/honey-bee-management-throughout-the-seasons' }, { label: 'Comissão Europeia · Honey bees', url: 'https://food.ec.europa.eu/animals/live-animal-movements/honey-bees_en' }]
+  },
+  {
+    id: 'nucleo', category: 'Maneio', title: 'Núcleos e introdução de colónias',
+    summary: 'Um núcleo é uma pequena unidade de colónia; a origem, saúde e compatibilidade do material devem ser verificadas.',
+    answer: 'Um núcleo é uma pequena colónia, normalmente com alguns quadros de abelhas e criação, usada para iniciar ou aumentar um apiário. A aquisição e introdução de abelhas devem ser feitas com orientação, atenção à saúde e cumprimento das regras de movimentação. Não transfiras favos ou abelhas de origem desconhecida.',
+    tags: ['núcleo de abelhas', 'nucleo de abelhas', 'núcleo', 'nucleo', 'comprar abelhas', 'comprar colmeia', 'introduzir colónia', 'introduzir colonia', 'enxame comprado'],
+    sections: [
+      ['O que é um núcleo', 'É uma unidade menor do que uma colónia de produção, que pode crescer quando as condições são adequadas. O tamanho e a composição variam.'],
+      ['Escolha e saúde', 'Procura fornecedores e organizações reconhecidos e pergunta pela identificação e estado sanitário. A introdução de abelhas, rainhas, núcleos ou material apícola pode trazer riscos sanitários.'],
+      ['Registo e orientação', 'Confirma junto da DGAV e de uma organização de apicultores as obrigações atuais antes de comprar, transportar ou instalar colónias. A MAIA não verifica a origem nem emite autorizações.']
+    ],
+    references: [{ label: 'DGAV · Doenças e saúde das abelhas', url: 'https://www.dgav.pt/animais/conteudo/animais-de-producao/abelhas/saude-animal/doencas-das-abelhas/' }, { label: 'DGAV · Registo e movimentação apícola', url: 'https://www.dgav.pt/animais/conteudo/animais-de-producao/abelhas/identificacao-registo-e-movimentacao-animal/' }]
+  },
+  {
+    id: 'transumancia', category: 'Portugal', title: 'Deslocação e transumância de apiários',
+    summary: 'Mover colmeias pode ter efeitos sanitários e obrigações próprias; confirma sempre o procedimento atual antes do transporte.',
+    answer: 'A deslocação ou transumância de apiários deve ser planeada com atenção à segurança das colónias, ao destino e às regras sanitárias e administrativas. Os requisitos podem depender de a zona ser controlada e podem mudar. Consulta a DGAV ou a organização apícola da região antes de transportar colmeias.',
+    tags: ['transumância', 'transumancia', 'deslocação de apiário', 'deslocacao de apiario', 'mudar apiário', 'mover colmeias', 'transporte de colmeias', 'movimentação de apiários'],
+    sections: [
+      ['Planear a deslocação', 'Confirma a identificação do apiário, o destino e as condições do transporte com antecedência. Evita deslocar colónias sem saber se o local e a situação sanitária permitem a instalação.'],
+      ['Zonas e autorização', 'A DGAV publica instruções sobre comunicação de deslocações e zonas controladas. As condições dependem da situação e das regras em vigor; confirma a versão atual antes de agir.'],
+      ['Registo na MAIA', 'Podes registar a data, origem, destino e observações numa visita ou tarefa. Esse registo local não substitui a comunicação oficial.']
+    ],
+    references: [{ label: 'DGAV · Doenças das abelhas e deslocação de apiários', url: 'https://www.dgav.pt/animais/conteudo/animais-de-producao/abelhas/saude-animal/doencas-das-abelhas/' }, { label: 'DGAV · Instruções de comunicação de deslocação', url: 'https://www.dgav.pt/wp-content/uploads/2020/12/Instrucoes-Comunicacao-de-Deslocacao-apiarios.pdf' }]
+  },
+  {
+    id: 'registos', category: 'Organização', title: 'Registos apícolas úteis',
+    summary: 'Registos consistentes ajudam a relacionar observações, intervenções, estações e medições de cada colmeia.',
+    answer: 'Um registo útil identifica a colmeia e a data e separa observações de interpretações. Podes anotar o objetivo da visita, condições meteorológicas, atividade, criação, reservas, peso, fotografias e ações acordadas. A MAIA guarda visitas, tarefas e medições localmente neste navegador.',
+    tags: ['registos apícolas', 'registos apicolas', 'diário apícola', 'diario apicola', 'caderno do apiário', 'histórico de colmeias', 'anotações', 'fichas de colmeia'],
+    sections: [
+      ['Identificação', 'Usa o mesmo identificador para a colmeia nas notas, fotografias e medições. Regista a data e, se fizer sentido, as condições da visita.'],
+      ['Observações e ações', 'Descreve o que viste antes de escrever uma interpretação. Anota também o que foi feito, por quem e quando deverá ser revisto.'],
+      ['Na MAIA', 'A secção Visitas e tarefas guarda notas associadas à colmeia e permite criar lembretes. Os dados ficam no navegador atual; exporta uma cópia para fazer backup.']
+    ],
+    references: [{ label: 'DGAV · Boletim de apiário e registos', url: 'https://www.dgav.pt/animais/conteudo/animais-de-producao/abelhas/saude-animal/doencas-das-abelhas/' }, { label: 'FAO · Boas práticas apícolas', url: 'https://www.fao.org/family-farming/detail/en/c/1755582/' }]
+  },
+  {
+    id: 'quadros-favos', category: 'Maneio', title: 'Quadros, favos e renovação de cera',
+    summary: 'Os favos armazenam alimento e criação; a inspeção e manutenção dependem do sistema de colmeia e da saúde do apiário.',
+    answer: 'Os favos são estruturas de cera usadas para criação e armazenamento. Em colmeias de quadros móveis, os quadros facilitam a inspeção e podem ser substituídos segundo um plano de maneio. Material velho, danificado ou suspeito deve ser avaliado por um apicultor experiente antes de circular entre colónias.',
+    tags: ['quadros', 'favos', 'cera', 'renovação de cera', 'renovacao de cera', 'favo velho', 'quadros de colmeia', 'favos de criação', 'favo de mel'],
+    sections: [
+      ['Função dos favos', 'As células dos favos servem para criação e armazenamento de recursos. O desenho e a forma de retirar favos dependem do tipo de colmeia.'],
+      ['Manutenção', 'O estado da cera e dos quadros deve ser acompanhado ao longo do tempo. A substituição e limpeza têm de considerar as orientações sanitárias locais e o risco de transmissão de doenças.'],
+      ['Compatibilidade', 'Quadros e caixas podem ter dimensões diferentes. Evita misturar peças incompatíveis ou mover favos de origem desconhecida; pede orientação antes de intervir.']
+    ],
+    references: [{ label: 'DGAV · Doenças e higiene apícola', url: 'https://www.dgav.pt/animais/conteudo/animais-de-producao/abelhas/saude-animal/doencas-das-abelhas/' }, { label: 'FAO · Maneio e colmeias de quadros', url: 'https://www.fao.org/4/t0104e/T0104E00.htm' }]
+  },
+  {
+    id: 'colheita-mel', category: 'Produtos apícolas', title: 'Planeamento da colheita de mel',
+    summary: 'A colheita deve considerar a maturação, a higiene, as reservas da colónia e as regras aplicáveis à produção.',
+    answer: 'A decisão de colher mel depende das condições dos favos, da época, das reservas necessárias à colónia e do objetivo da produção. O mel destinado ao consumo exige boas práticas de higiene e acondicionamento. Não retires reservas sem orientação de um apicultor experiente e confirma as regras oficiais se for para venda.',
+    tags: ['colheita de mel', 'colher mel', 'cresta', 'extração de mel', 'extracao de mel', 'mel maduro', 'maturação do mel', 'maturacao do mel', 'centrifugar mel'],
+    sections: [
+      ['Decidir o momento', 'A época e as condições variam entre regiões e florações. O apicultor avalia os favos e as reservas disponíveis; um único indicador não decide a colheita por si só.'],
+      ['Higiene e acondicionamento', 'Mantém quadros, utensílios e recipientes protegidos de sujidade, humidade e contaminação. Usa materiais adequados para contacto com alimentos.'],
+      ['Obrigações', 'A produção e comercialização podem ter requisitos próprios. Consulta a DGAV e as regras atuais antes de vender ou fornecer mel.']
+    ],
+    references: [{ label: 'DGAV · Higiene dos géneros alimentícios na produção de mel', url: 'https://www.dgav.pt/alimentos/conteudo/generos-alimenticios/regras-especificas-por-tipo-de-alimentos/mel/mel-obrigacoes-do-operador-produtor/l-higiene-dos-generos-alimenticios/' }, { label: 'FAO · Colheita e transformação de produtos apícolas', url: 'https://www.fao.org/4/W0076e/w0076e05.htm' }]
+  },
+  {
+    id: 'alimentacao-suplem', category: 'Maneio', title: 'Alimentação suplementar',
+    summary: 'A alimentação artificial pode ajudar em situações de escassez, mas depende das reservas, da época e da saúde da colónia.',
+    answer: 'As abelhas recolhem néctar e pólen, que fornecem energia e nutrientes. Um apicultor pode ponderar alimentação suplementar quando há escassez e reservas insuficientes, avaliando primeiro a colónia e a flora disponível. A decisão, o alimento e o momento dependem da região e do objetivo. Não uses mel de origem desconhecida, não deixes alimento exposto a outras colónias e pede orientação a um apicultor experiente.',
+    tags: ['alimentação suplementar', 'alimentacao suplementar', 'alimentar abelhas', 'xarope', 'pasta proteica', 'falta de alimento', 'falta de reservas', 'alimentação artificial', 'alimentacao artificial'],
+    sections: [
+      ['Avaliar antes de alimentar', 'Observa a evolução do peso, as reservas, a quantidade de abelhas e a disponibilidade de flores. Uma leitura isolada ou uma impressão rápida não chega para decidir.'],
+      ['Escolher com orientação', 'As necessidades energéticas e proteicas não são iguais. O tipo de alimento e a altura da alimentação devem ser adequados à situação e às orientações apícolas locais.'],
+      ['Evitar contaminação e pilhagem', 'Não forneças mel de origem desconhecida ou suspeita. Mantém os alimentadores limpos e evita derrames ou alimento acessível a outras colónias. Regista o que foi feito.']
+    ],
+    references: [{ label: 'FAO · Maneio de colónias, alimentação e união', url: 'https://www.fao.org/4/x0083e/X0083E07.htm' }, { label: 'DGAV · Doenças das abelhas e informação sanitária', url: 'https://www.dgav.pt/animais/conteudo/animais-de-producao/abelhas/saude-animal/doencas-das-abelhas/' }]
+  },
+  {
+    id: 'divisao-colonia', category: 'Maneio', title: 'Divisão de uma colónia',
+    summary: 'Dividir uma colónia cria novas unidades, mas reduz a força da colónia de origem e exige experiência.',
+    answer: 'A divisão de colónias é uma técnica para formar novas unidades e pode também fazer parte de estratégias de maneio. Não se deve dividir uma colónia fraca, doente ou sem recursos suficientes. Cada unidade precisa de população, criação, alimento e uma estratégia adequada para a rainha. O momento depende do clima, da flora e da força observada. Como a divisão pode falhar e afetar a produção, aprende com um apicultor experiente antes de a fazer.',
+    tags: ['dividir colónia', 'dividir colonia', 'divisão de colmeia', 'divisao de colmeia', 'desdobramento', 'formar novas colónias', 'formar novas colonias', 'split de colmeia'],
+    sections: [
+      ['Condições da colónia', 'A força, a saúde, as reservas, a criação e a época influenciam a decisão. Uma colónia debilitada pode não recuperar se for dividida.'],
+      ['O que cada unidade precisa', 'As unidades formadas têm de conseguir manter a criação, alimentar-se e desenvolver-se. A gestão da rainha tem de ser planeada.'],
+      ['Acompanhamento', 'Após a divisão, é necessário acompanhar o desenvolvimento e as reservas. A técnica tem riscos e deve ser aprendida presencialmente com orientação.']
+    ],
+    references: [{ label: 'Utah State University · Divisão de colmeias', url: 'https://extension.usu.edu/beekeeping/learn/behavior/splitting' }, { label: 'FAO · Maneio de colónias', url: 'https://www.fao.org/family-farming/detail/en/c/1062122/' }]
+  },
+  {
+    id: 'uniao-colonias', category: 'Maneio', title: 'União de colónias',
+    summary: 'A união pode ser considerada para aproveitar recursos e reforçar uma unidade, mas não corrige todos os problemas.',
+    answer: 'Um apicultor pode ponderar unir colónias em situações como uma unidade sem rainha ou duas unidades fracas, depois de avaliar a saúde e a causa da debilidade. A união não deve servir para juntar colónias com suspeita de doença: isso pode espalhar o problema. A presença de rainhas, a compatibilidade e a forma de fazer a união exigem cuidado. É uma intervenção para aprender com acompanhamento experiente.',
+    tags: ['unir colónias', 'unir colonias', 'juntar colmeias', 'juntar colónias', 'juntar colonias', 'colónia sem rainha', 'colonia sem rainha', 'reforçar colmeia'],
+    sections: [
+      ['Avaliar a causa', 'Antes de unir, tenta perceber por que motivo uma unidade está fraca ou sem rainha. A fraqueza pode estar associada a doença, falta de alimento ou outros problemas.'],
+      ['Risco sanitário', 'Não mistures abelhas, favos ou material de colónias suspeitas. Consulta a orientação sanitária local se houver sinais anormais.'],
+      ['Planeamento', 'A gestão das rainhas e o método de união variam. Uma união mal planeada pode provocar perda de abelhas ou da rainha; pede acompanhamento presencial.']
+    ],
+    references: [{ label: 'FAO · Maneio de colónias, incluindo união', url: 'https://www.fao.org/4/x0083e/X0083E07.htm' }, { label: 'DGAV · Doenças das abelhas', url: 'https://www.dgav.pt/animais/conteudo/animais-de-producao/abelhas/saude-animal/doencas-das-abelhas/' }]
+  },
+  {
+    id: 'colonia-sem-rainha', category: 'Saúde e observação', title: 'Suspeita de colónia sem rainha',
+    summary: 'A ausência da rainha pode ser difícil de confirmar; ovos, criação e comportamento dão pistas, mas não provam a causa.',
+    answer: 'Não encontrar a rainha numa visita não significa que ela esteja ausente: pode ser difícil de localizar. Ovos recentes e criação podem indicar postura recente, enquanto mudanças na criação ou no comportamento podem justificar nova observação. Estes sinais não confirmam, por si só, uma colónia sem rainha. Regista a data e o que observaste, evita intervenções precipitadas e pede ajuda a um apicultor experiente se a dúvida persistir.',
+    tags: ['colónia sem rainha', 'colonia sem rainha', 'rainha desaparecida', 'não encontro a rainha', 'nao encontro a rainha', 'sem postura', 'colmeia órfã', 'colmeia orfa', 'rainha ausente'],
+    sections: [
+      ['A rainha pode não ser vista', 'Mesmo numa colónia com rainha, a observação pode não a detetar. Não é necessário encontrar a rainha em todas as visitas se houver outros registos úteis.'],
+      ['Registar pistas', 'Anota se viste ovos, larvas, criação operculada e o estado geral da colónia. Regista a data para interpretar a sequência entre visitas.'],
+      ['Evitar conclusões rápidas', 'A falta de ovos observada numa visita pode ter várias explicações. Não introduzas uma rainha nem juntes colónias sem confirmar a situação e obter orientação.']
+    ],
+    references: [{ label: 'FAO · Biologia e maneio de colónias', url: 'https://www.fao.org/4/t0104e/T0104E00.htm' }, { label: 'DGAV · Informação sanitária apícola', url: 'https://www.dgav.pt/animais/conteudo/animais-de-producao/abelhas/saude-animal/doencas-das-abelhas/' }]
+  },
+  {
+    id: 'padrao-criacao', category: 'Saúde e observação', title: 'Observação do padrão de criação',
+    summary: 'O aspeto da criação é uma observação útil, mas varia com a época e não permite diagnosticar sozinho uma doença.',
+    answer: 'Ao observar a criação, regista a distribuição de ovos, larvas e alvéolos operculados, a quantidade de abelhas e as reservas próximas. Um padrão pode variar com a idade da rainha, a estação, o alimento e outros fatores. Zonas vazias ou larvas com aspeto alterado são sinais para acompanhar, não um diagnóstico. Se houver mau cheiro, mortalidade ou alterações marcadas, evita mover material e contacta um técnico ou a entidade sanitária indicada.',
+    tags: ['padrão de criação', 'padrao de criacao', 'criação em mosaico', 'criacao em mosaico', 'favos de criação', 'larvas', 'ovos na colmeia', 'criação irregular', 'criacao irregular'],
+    sections: [
+      ['O que observar', 'Distingue ovos, larvas e criação operculada, e regista em que zona do quadro aparecem. Compara com visitas anteriores.'],
+      ['Interpretar com contexto', 'A idade da rainha, a disponibilidade de alimento, o clima e o tamanho da colónia podem influenciar a criação. Uma fotografia ou um padrão isolado não confirma uma doença.'],
+      ['Quando pedir ajuda', 'Alterações persistentes, larvas mortas, cheiro anormal ou mortalidade devem ser avaliados por pessoa qualificada. Segue as orientações da DGAV e não transportes material suspeito.']
+    ],
+    references: [{ label: 'DGAV · Doenças das abelhas e laboratórios', url: 'https://www.dgav.pt/animais/conteudo/animais-de-producao/abelhas/saude-animal/doencas-das-abelhas/' }, { label: 'DGAV · Doenças graves das abelhas (PDF)', url: 'https://www.dgav.pt/wp-content/uploads/2024/11/Doenca_Abelhas.pdf' }]
+  },
+  {
+    id: 'nosemose', category: 'Saúde e observação', title: 'Suspeita de nosemose',
+    summary: 'A nosemose é um problema sanitário que não pode ser confirmado apenas por uma observação rápida da colmeia.',
+    answer: 'A nosemose está associada a microrganismos que afetam o intestino das abelhas adultas. Sinais como debilidade ou alterações na atividade são inespecíficos e podem ter outras causas; não permitem confirmar a doença à vista desarmada. Regista o que observaste, evita mover abelhas ou material entre colónias e pede orientação a um técnico ou laboratório. Consulta o Programa Sanitário Apícola em vigor e não uses medicamentos por iniciativa própria.',
+    tags: ['nosemose', 'nosema', 'microsporidiose', 'abelhas fracas', 'diarreia das abelhas', 'doença das abelhas', 'doenca das abelhas', 'diagnóstico de nosemose'],
+    sections: [
+      ['Sinais não são diagnóstico', 'O aspeto e a atividade da colónia podem mudar por muitos motivos. A confirmação depende de avaliação adequada e, quando indicado, análise laboratorial.'],
+      ['Reduzir o risco de transmissão', 'Evita partilhar favos, alimento ou utensílios sem seguir boas práticas sanitárias. Regista a colónia afetada e as observações.'],
+      ['Pedir orientação', 'Consulta o técnico apícola, a organização de apicultores ou a DGAV para saber quais os passos atuais. Usa medicamentos apenas quando autorizados e com orientação competente.']
+    ],
+    references: [{ label: 'DGAV · Doenças das abelhas e Programa Sanitário Apícola', url: 'https://www.dgav.pt/animais/conteudo/animais-de-producao/abelhas/saude-animal/doencas-das-abelhas/' }]
+  },
+  {
+    id: 'cria-giz', category: 'Saúde e observação', title: 'Suspeita de cria giz',
+    summary: 'A cria giz altera larvas e deve ser distinguida de outras causas por observação técnica.',
+    answer: 'A cria giz é uma doença fúngica da criação. Larvas mumificadas, com aspeto claro ou escuro, podem ser uma pista, mas uma fotografia ou uma observação isolada não confirma a causa. Regista a colónia e a data, evita levar quadros para outras colmeias e pede avaliação a um técnico. A gestão deve considerar a força da colónia, o ambiente e as orientações sanitárias; não apliques produtos sem indicação autorizada.',
+    tags: ['cria giz', 'cria-giz', 'ascosferiose', 'larvas mumificadas', 'larvas mumificadas brancas', 'doença fúngica da criação', 'doenca fungica da criacao'],
+    sections: [
+      ['O que pode ser observado', 'Podem surgir larvas mumificadas nos alvéolos ou na entrada. A aparência ajuda a descrever a suspeita, mas não identifica sempre a doença.'],
+      ['Cuidados com material', 'Não troques quadros ou equipamento da colónia suspeita para outras colónias. Mantém o registo e segue as medidas de higiene recomendadas.'],
+      ['Confirmação', 'Um técnico ou laboratório pode ajudar a distinguir esta suspeita de outros problemas da criação. Consulta as orientações sanitárias atuais.']
+    ],
+    references: [{ label: 'DGAV · Doenças das abelhas', url: 'https://www.dgav.pt/animais/conteudo/animais-de-producao/abelhas/saude-animal/doencas-das-abelhas/' }, { label: 'DGAV · Doenças graves das abelhas (PDF)', url: 'https://www.dgav.pt/wp-content/uploads/2024/11/Doenca_Abelhas.pdf' }]
+  },
+  {
+    id: 'recolha-polen', category: 'Produtos apícolas', title: 'Pólen e recolha',
+    summary: 'O pólen é uma fonte importante de proteína para a colónia; a sua recolha deve ter em conta as necessidades das abelhas.',
+    answer: 'As abelhas recolhem pólen das flores e usam-no sobretudo como fonte de nutrientes para alimentar a criação. O apicultor pode produzir pólen com equipamento próprio, mas a recolha excessiva pode reduzir os recursos que entram na colónia. Antes de a considerar, avalia a força da colónia, a época, a disponibilidade de flores e as necessidades locais. Para consumo humano, são necessários cuidados de higiene, conservação e cumprimento das regras aplicáveis.',
+    tags: ['pólen', 'polen', 'recolha de pólen', 'recolha de polen', 'apanha de pólen', 'apanha de polen', 'armadilha de pólen', 'armadilha de polen', 'pólen apícola'],
+    sections: [
+      ['Papel na colónia', 'O pólen fornece nutrientes importantes para o desenvolvimento da criação. A entrada de pólen varia ao longo do ano e com as plantas em flor.'],
+      ['Recolha responsável', 'A recolha deve ser compatível com as necessidades da colónia. O equipamento e a duração de utilização devem ser escolhidos com orientação apícola e observação frequente.'],
+      ['Higiene e conservação', 'O pólen destinado ao consumo precisa de manuseamento higiénico e conservação adequada. Confirma os requisitos oficiais antes de vender ou fornecer o produto.']
+    ],
+    references: [{ label: 'FAO · Produtos apícolas e processamento', url: 'https://www.fao.org/4/W0076e/w0076e05.htm' }, { label: 'DGAV · Mel e outros produtos apícolas', url: 'https://www.dgav.pt/alimentos/conteudo/generos-alimenticios/regras-especificas-por-tipo-de-alimentos/mel/' }]
+  },
+  {
+    id: 'cera-apicola', category: 'Produtos apícolas', title: 'Cera de abelha',
+    summary: 'A cera forma os favos e pode ser aproveitada, mas a origem e a higiene do material são importantes.',
+    answer: 'As abelhas produzem cera para construir os favos, onde criam a descendência e armazenam recursos. Na apicultura, a cera pode ser recuperada de favos e opérculos, mas é importante separar material alimentar de material suspeito e evitar espalhar doenças ou resíduos. O processamento deve usar equipamento adequado e respeitar boas práticas. A reutilização de cera em lâminas ou produtos deve considerar a origem e a qualidade do lote.',
+    tags: ['cera de abelha', 'cera apícola', 'cera apicola', 'fundir cera', 'recuperar cera', 'opérculos', 'operculos', 'favos velhos', 'lâminas de cera', 'laminas de cera'],
+    sections: [
+      ['Função da cera', 'A cera é a estrutura dos favos. As abelhas consomem recursos para a produzir, por isso a construção de cera também reflete a atividade da colónia.'],
+      ['Separar e identificar', 'Regista a origem da cera e mantém separados lotes de proveniência ou estado sanitário diferentes. Não reaproveites material suspeito sem orientação.'],
+      ['Transformação e uso', 'O aquecimento de cera pode causar queimaduras e incêndio. Usa equipamento apropriado com supervisão adulta e consulta regras de higiene se o produto se destinar a venda ou contacto com alimentos.']
+    ],
+    references: [{ label: 'FAO · Produtos apícolas e transformação', url: 'https://www.fao.org/4/W0076e/w0076e05.htm' }, { label: 'DGAV · Higiene na produção de mel e produtos apícolas', url: 'https://www.dgav.pt/alimentos/conteudo/generos-alimenticios/regras-especificas-por-tipo-de-alimentos/mel/mel-obrigacoes-do-operador-produtor/l-higiene-dos-generos-alimenticios/' }]
+  },
+  {
+    id: 'propolis', category: 'Produtos apícolas', title: 'Própolis',
+    summary: 'A própolis é uma mistura resinosa recolhida pelas abelhas e usada na colmeia; a sua recolha exige atenção ao maneio.',
+    answer: 'As abelhas recolhem resinas vegetais e misturam-nas com cera e outras substâncias para formar própolis, usada para revestir e vedar partes da colmeia. A quantidade e a composição variam com as plantas e a região. A recolha pode ser feita com equipamento próprio, mas não deve prejudicar o equilíbrio da colónia. Produtos destinados a pessoas têm requisitos de higiene, qualidade e comercialização; não atribuas benefícios médicos sem base adequada.',
+    tags: ['própolis', 'propolis', 'recolher própolis', 'recolher propolis', 'resina da colmeia', 'resina da colmeia', 'produto apícola', 'produto apicola'],
+    sections: [
+      ['Origem e função', 'A própolis deriva de resinas vegetais que as abelhas recolhem e transformam. A colónia usa-a para revestir e vedar superfícies internas.'],
+      ['Recolha', 'A recolha deve ser moderada e compatível com o maneio e a saúde da colónia. A composição depende da flora local.'],
+      ['Produto para consumo', 'O processamento e a venda exigem higiene e cumprimento das regras aplicáveis. A MAIA não recomenda própolis como tratamento médico.']
+    ],
+    references: [{ label: 'FAO · Produtos apícolas e transformação', url: 'https://www.fao.org/4/W0076e/w0076e05.htm' }, { label: 'DGAV · Higiene na produção de produtos apícolas', url: 'https://www.dgav.pt/alimentos/conteudo/generos-alimenticios/regras-especificas-por-tipo-de-alimentos/mel/mel-obrigacoes-do-operador-produtor/l-higiene-dos-generos-alimenticios/' }]
+  }
+];
+
+/* Perguntas de exemplo: também participam na procura do guia certo. */
+window.MAIA_KNOWLEDGE_QUESTIONS = {
+  colonia: ['Como está organizada uma colónia de abelhas?', 'Qual é a diferença entre rainha, operárias e zangãos?', 'Quem cuida das larvas na colmeia?', 'O que acontece dentro de uma colónia?'],
+  ciclo: ['Quais são as fases do desenvolvimento de uma abelha?', 'Como passa uma abelha de ovo a adulta?', 'O que significa criação numa colmeia?', 'Como posso observar a criação?'],
+  polinizacao: ['Como é que as abelhas polinizam as flores?', 'Porque é que a polinização é importante?', 'Que relação têm as abelhas com os frutos?', 'A MAIA consegue medir a polinização?'],
+  inspecao: ['Como devo preparar uma visita ao apiário?', 'O que devo observar numa colmeia?', 'Que informações devo registar depois da visita?', 'Como faço uma inspeção com segurança?'],
+  estacoes: ['O que muda na colónia ao longo do ano?', 'Como varia o maneio entre as estações?', 'O que devo observar em cada estação?', 'Posso usar o mesmo calendário em todo o país?'],
+  enxameacao: ['O que é a enxameação?', 'Porque é que uma colónia enxameia?', 'Como posso reconhecer a preparação para enxamear?', 'O que faço se encontrar um enxame?'],
+  varroose: ['O que é a varroose?', 'Como se vigia a varroa numa colmeia?', 'Que cuidados devo ter se suspeitar de varroa?', 'Como tratar a varroose com segurança?'],
+  pragas: ['Que pragas podem aparecer num apiário?', 'O que faço se encontrar um ninho de vespas?', 'A câmara da MAIA identifica traças?', 'Como registo uma suspeita de praga?'],
+  mel: ['Como é que as abelhas produzem mel?', 'Porque é que o mel cristaliza?', 'Quando se deve colher o mel?', 'Quanto mel devo deixar para a colónia?'],
+  sensores: ['Como interpreto as leituras de temperatura e humidade?', 'O que significa uma alteração no peso da colmeia?', 'Qual é a diferença entre os DHT11 e o DHT22 na MAIA?', 'Porque devo comparar leituras ao longo do tempo?'],
+  registo: ['Como se regista um apiário em Portugal?', 'Onde consulto as regras atuais da atividade apícola?', 'A MAIA faz a declaração oficial ao IFAP?', 'Como confirmo os prazos de registo?'],
+  reservas: ['O que comem as abelhas?', 'Como sei se uma colónia tem reservas suficientes?', 'Quando é necessária alimentação suplementar?', 'Posso dar mel de outra origem às abelhas?'],
+  apiario: ['Como escolho o local para instalar um apiário?', 'O que devo considerar antes de mudar colmeias?', 'Que fatores ambientais importam para o apiário?', 'A MAIA confirma se um local cumpre as regras?'],
+  produtos: ['Para que servem a cera, o pólen e a própolis?', 'Como é que as abelhas fazem os favos?', 'O que é a própolis?', 'A recolha de produtos pode afetar a colónia?'],
+  saude: ['O que devo fazer se encontrar muitas abelhas mortas?', 'Que sinais de alteração devo registar?', 'Como sei se uma colmeia está doente?', 'Quem pode confirmar um diagnóstico de doença?'],
+  introducao: ['O que é a apicultura?', 'O que faz um apicultor?', 'Como posso começar a aprender apicultura?', 'Que cuidados de segurança devo ter no apiário?'],
+  rainha: ['Qual é a função da rainha?', 'Como observo se há criação recente?', 'Tenho de encontrar a rainha em todas as visitas?', 'O que pode significar uma alteração na postura?'],
+  operarias: ['O que fazem as abelhas operárias?', 'Como mudam as tarefas das operárias?', 'Que abelhas recolhem néctar e pólen?', 'Porque varia a atividade à entrada da colmeia?'],
+  zangoes: ['O que são os zangãos?', 'Qual é o papel dos zangãos na colónia?', 'Porque aparecem zangãos em certas épocas?', 'Como distinguir zangãos de operárias?'],
+  comunicacao: ['Como comunicam as abelhas?', 'O que é a dança das abelhas?', 'Como encontram as abelhas as flores?', 'Para que servem as feromonas na colónia?'],
+  'abelhas-nativas': ['Todas as abelhas vivem em colmeias?', 'Qual é a diferença entre abelhas melíferas e abelhas solitárias?', 'O que são abelhões?', 'Como posso identificar uma abelha silvestre?'],
+  equipamento: ['Que equipamento de proteção se usa na apicultura?', 'O que preciso para uma visita ao apiário?', 'As luvas impedem todas as picadas?', 'Como aprendo a usar ferramentas apícolas?'],
+  higiene: ['Como mantenho a higiene no apiário?', 'Posso usar os mesmos quadros em várias colmeias?', 'O que faço com material suspeito de doença?', 'Como desinfeto ferramentas apícolas com segurança?'],
+  loques: ['O que são a loque americana e a loque europeia?', 'Como confirmar uma suspeita de loque?', 'Posso identificar loque apenas por uma fotografia?', 'O que devo fazer se suspeitar de loque?'],
+  velutina: ['Como devo agir se encontrar uma vespa velutina?', 'O que faço se vir um ninho de vespa asiática?', 'Como comunico uma suspeita à DGAV?', 'É seguro tentar remover um ninho?'],
+  aethina: ['O que é Aethina tumida?', 'O que faço se suspeitar do pequeno escaravelho da colmeia?', 'Devo transportar material suspeito?', 'A quem comunico uma suspeita de Aethina?'],
+  traca: ['Como reconheço sinais de traça da cera?', 'Como proteger favos armazenados?', 'Posso usar químicos contra a traça?', 'O que faço se encontrar larvas nos favos?'],
+  pesticidas: ['Como podem os pesticidas afetar as abelhas?', 'O que faço se encontrar abelhas mortas após uma pulverização?', 'Como protejo os polinizadores?', 'Que regras devo consultar antes de usar um produto?'],
+  'mel-higiene': ['Como conservar o mel depois da colheita?', 'O que pode contaminar o mel?', 'Que cuidados de higiene são importantes na extração?', 'Quais são as regras para vender mel em Portugal?'],
+  flora: ['Que plantas fornecem alimento às abelhas?', 'Como acompanho as florações perto do apiário?', 'O que acontece quando há poucas flores?', 'Como posso apoiar os polinizadores na paisagem?'],
+  inverno: ['Como se comportam as abelhas no inverno?', 'O que é o aglomerado de inverno?', 'Como acompanho as reservas durante o frio?', 'Devo abrir a colmeia no inverno?'],
+  picadas: ['O que faço se alguém for picado por uma abelha?', 'Como me mantenho seguro junto de um enxame?', 'Que sinais depois de uma picada exigem ajuda urgente?', 'Posso aproximar-me de uma colmeia sem proteção?'],
+  fumigador: ['Para que serve o fumigador?', 'É seguro acender um fumigador sozinho?', 'Que riscos de incêndio existem no apiário?', 'Quem me deve ensinar a usar o fumigador?'],
+  componentes: ['Quais são as partes de uma colmeia?', 'O que é uma melgueira e para que serve?', 'Qual é a diferença entre ninho e alça?', 'Como se chama a entrada da colmeia?'],
+  'modelos-colmeia': ['Que tipos de colmeia existem?', 'Qual é a diferença entre colmeia de quadros e de barras?', 'Posso misturar quadros de modelos diferentes?', 'Como escolho um modelo de colmeia?'],
+  'forca-colonia': ['Como avalio a força de uma colónia?', 'O que significa uma colmeia forte?', 'Que sinais devo registar para comparar colónias?', 'Uma colónia fraca deve ser dividida?'],
+  'agua-abelhas': ['As abelhas precisam de água?', 'Como disponibilizo água para o apiário?', 'Porque vejo abelhas a beber água?', 'A água deve estar perto das colmeias?'],
+  'fluxo-nectar': ['O que é um fluxo de néctar?', 'Como sei se há entrada de néctar?', 'Porque aumenta o peso da colmeia?', 'O que é uma falta de fluxo de néctar?'],
+  nucleo: ['O que é um núcleo de abelhas?', 'Qual é a diferença entre núcleo e colmeia completa?', 'O que costuma ter um núcleo?', 'Como acompanho um núcleo recém-formado?'],
+  transumancia: ['O que significa transumância apícola?', 'O que devo registar ao deslocar um apiário?', 'Posso transportar colmeias sem cumprir regras?', 'Onde confirmo as regras de deslocação?'],
+  registos: ['Que registos devo manter no apiário?', 'Como faço um registo útil de uma visita?', 'Que intervenções devo anotar?', 'A MAIA substitui os registos oficiais?'],
+  'quadros-favos': ['Para que servem os quadros e os favos?', 'Quando devo substituir cera velha?', 'Posso mover quadros entre colmeias?', 'Como guardo quadros fora da colmeia?'],
+  'colheita-mel': ['Como sei se está na altura de colher mel?', 'Que reservas devo considerar antes da colheita?', 'Que cuidados de higiene são importantes?', 'Posso vender mel sem consultar as regras?'],
+  'alimentacao-suplem': ['Quando devo ponderar alimentar as abelhas?', 'Que alimento suplementar se usa na apicultura?', 'Posso alimentar abelhas com mel comprado?', 'Como evito atrair outras abelhas ao alimento?'],
+  'divisao-colonia': ['Quando é adequado dividir uma colónia?', 'Uma colónia fraca pode ser dividida?', 'O que precisa uma nova unidade para crescer?', 'A divisão pode afetar a produção de mel?'],
+  'uniao-colonias': ['Quando se pode considerar unir colónias?', 'Posso unir uma colónia doente a outra?', 'O que devo avaliar antes de juntar colmeias?', 'A união de colónias precisa de experiência?'],
+  'colonia-sem-rainha': ['Como sei se uma colónia está sem rainha?', 'Se não vejo a rainha, ela pode estar presente?', 'O que significa não encontrar ovos?', 'Devo introduzir outra rainha imediatamente?'],
+  'padrao-criacao': ['Como observo o padrão de criação?', 'O que pode significar criação em mosaico?', 'Uma fotografia confirma uma doença da criação?', 'Que sinais da criação devo registar?'],
+  nosemose: ['O que é a nosemose nas abelhas?', 'Como se confirma uma suspeita de Nosema?', 'A fraqueza da colónia prova que tem nosemose?', 'O que devo fazer perante uma suspeita?'],
+  'cria-giz': ['O que é cria giz?', 'Como são as larvas afetadas por cria giz?', 'Posso confirmar cria giz por fotografia?', 'Como evito espalhar material suspeito?'],
+  'recolha-polen': ['Para que serve o pólen na colónia?', 'Como funciona a recolha de pólen?', 'A recolha pode retirar alimento às abelhas?', 'Que cuidados de higiene exige o pólen?'],
+  'cera-apicola': ['Como produzem as abelhas a cera?', 'Posso reaproveitar cera de favos antigos?', 'Como guardar cera de origem diferente?', 'Que cuidados existem ao fundir cera?'],
+  propolis: ['O que é a própolis?', 'Para que usam as abelhas a própolis?', 'Como se recolhe própolis sem prejudicar a colónia?', 'A MAIA recomenda própolis como tratamento?']
+};
+
+/* Formulações adicionais para perguntas mais naturais e variadas. */
+const MAIA_EXTRA_QUESTIONS = {
+  colonia: ['Explica de forma simples como funciona uma colónia.', 'Quem faz o quê dentro de uma colmeia?', 'As operárias e a rainha têm o mesmo papel?', 'Como se mantém organizada uma colónia?', 'Que tipos de abelhas vivem numa colmeia?', 'Tenho uma dúvida sobre a organização das abelhas.'],
+  ciclo: ['Como nasce uma abelha?', 'O que acontece depois de a rainha pôr um ovo?', 'Como reconheço as diferentes fases da criação?', 'O que quer dizer ovo, larva e pupa?', 'Como posso registar a criação numa visita?', 'Explica o ciclo de vida das abelhas por palavras simples.'],
+  polinizacao: ['O que acontece quando uma abelha visita uma flor?', 'As abelhas ajudam as plantas a fazer sementes?', 'Porque é que se fala tanto em polinização?', 'Que plantas beneficiam da visita das abelhas?', 'A MAIA sabe quantas flores as abelhas visitaram?', 'Explica a polinização com um exemplo simples.'],
+  inspecao: ['Como faço uma visita organizada às minhas colmeias?', 'O que devo escrever no registo de uma visita?', 'Que cuidados devo ter antes de abrir uma colmeia?', 'Como comparo duas visitas ao mesmo apiário?', 'Que observações são úteis para a próxima visita?', 'O que não devo fazer numa inspeção?'],
+  estacoes: ['Como muda a atividade das abelhas durante o ano?', 'O que devo ter em conta na primavera?', 'O que costuma mudar quando chegam os meses frios?', 'Como adapto as visitas às condições do tempo?', 'Há um calendário igual para todos os apiários?', 'Como registar as mudanças de estação na MAIA?'],
+  enxameacao: ['Porque sai uma parte das abelhas da colmeia?', 'Um enxame é perigoso se eu ficar perto?', 'Como devo reagir se vir um enxame numa árvore?', 'A enxameação é uma doença?', 'O que acontece à colónia que fica na colmeia?', 'Que sinais podem indicar que a colónia se prepara para enxamear?'],
+  varroose: ['A varroa é um inseto ou um ácaro?', 'Como posso acompanhar uma suspeita de varroa?', 'Posso escolher um tratamento só pela internet?', 'Quem me pode orientar sobre a varroose?', 'Que informação oficial devo consultar sobre varroa?', 'A MAIA consegue diagnosticar varroose?'],
+  pragas: ['Como devo agir perante uma praga no apiário?', 'Posso destruir um ninho de vespas sozinho?', 'A MAIA reconhece pragas numa fotografia?', 'Como registo uma imagem de uma possível praga?', 'Quem devo avisar se encontrar uma espécie suspeita?', 'Como distinguir uma suspeita de uma identificação confirmada?'],
+  mel: ['De onde vem o néctar que dá origem ao mel?', 'O mel cristalizado estragou?', 'Porque é que alguns méis cristalizam mais depressa?', 'Como decidir se a colónia tem reservas suficientes?', 'O mel é alimento para as abelhas?', 'Que cuidados devo ter antes de retirar mel?'],
+  sensores: ['O que posso concluir de uma subida de peso?', 'Uma leitura isolada de temperatura é suficiente?', 'Porque é que dois sensores podem mostrar valores diferentes?', 'Como comparo os dados dos DHT11 e do DHT22?', 'A humidade mede a saúde da colónia?', 'A MAIA está a mostrar valores reais ou exemplos?'],
+  registo: ['Que entidade devo consultar sobre o registo apícola?', 'Onde confirmo se a regra ainda está atualizada?', 'A biblioteca MAIA substitui a declaração oficial?', 'Que dados do apiário devo guardar?', 'Como posso confirmar as obrigações do apicultor?', 'O que devo verificar antes de mover um apiário?'],
+  reservas: ['Como percebo se as abelhas têm alimento disponível?', 'O peso da colmeia mostra as reservas de mel?', 'Que alimentos recolhem as abelhas?', 'É boa ideia dar mel comprado às abelhas?', 'Como saber se é necessário pedir orientação sobre alimentação?', 'Porque é que as necessidades da colónia mudam durante o ano?'],
+  apiario: ['Onde é melhor colocar as colmeias?', 'O que devo analisar na zona antes de instalar um apiário?', 'Como considero a segurança dos vizinhos e animais?', 'O apiário precisa de flores durante todo o ano?', 'Posso mudar as colmeias sem consultar ninguém?', 'A MAIA verifica as distâncias legais de um apiário?'],
+  produtos: ['O que fazem as abelhas com a cera?', 'Porque recolhem pólen?', 'Como usam a própolis dentro da colmeia?', 'Que produtos vêm de uma colónia de abelhas?', 'A geleia real é produzida por todas as abelhas?', 'Como recolher produtos sem prejudicar a colónia?'],
+  saude: ['O que fazer se a colónia parecer mais fraca?', 'Uma fotografia permite saber que doença têm as abelhas?', 'Como descrevo uma alteração sem tentar diagnosticar?', 'Devo transportar quadros de uma colmeia suspeita?', 'Onde encontro o Programa Sanitário Apícola?', 'Quando devo pedir ajuda a um técnico?'],
+  introducao: ['Quero começar em apicultura: por onde começo?', 'Que conhecimentos precisa de ter um apicultor?', 'É seguro trabalhar sozinho com colmeias?', 'Que tarefas fazem parte da apicultura?', 'Como posso aprender com um apicultor experiente?', 'Que regras devo conhecer antes de instalar colmeias?'],
+  rainha: ['Como sei se a rainha está a pôr ovos?', 'É sempre necessário ver a rainha durante uma visita?', 'O que significa encontrar ovos recentes?', 'O que pode influenciar a postura da rainha?', 'Devo substituir uma rainha se não a encontrar?', 'Como registo observações sobre a rainha?'],
+  operarias: ['Porque é que as abelhas fazem tarefas diferentes?', 'Todas as operárias saem da colmeia?', 'Quem alimenta as larvas?', 'O que fazem as abelhas que estão à entrada?', 'Porque varia o movimento de abelhas durante o dia?', 'Como posso observar o trabalho das operárias?'],
+  zangoes: ['Os zangãos picam?', 'Os zangãos recolhem néctar?', 'Para que servem os machos na colónia?', 'Porque é que vejo mais zangãos em certas alturas?', 'Como reconhecer um zangão sem o agarrar?', 'Os zangãos ajudam a rainha a reproduzir-se?'],
+  comunicacao: ['As abelhas conseguem indicar onde há flores?', 'Como funciona a dança no favo?', 'As abelhas comunicam por cheiros?', 'Como se orientam quando regressam à colmeia?', 'O que são feromonas?', 'A dança das abelhas é uma linguagem?'],
+  'abelhas-nativas': ['Encontrei uma abelha sozinha: vive numa colmeia?', 'Como diferenciar um abelhão de uma abelha melífera?', 'Todas as abelhas produzem mel?', 'O que posso fazer para ajudar abelhas silvestres?', 'Como identifico uma espécie sem capturá-la?', 'As abelhas solitárias também polinizam?'],
+  equipamento: ['Que roupa devo usar perto das colmeias?', 'O que devo levar para uma visita ao apiário?', 'Como escolho o equipamento de proteção?', 'As luvas tornam o trabalho totalmente seguro?', 'Que ferramentas devo aprender a usar?', 'Quem me pode ensinar a manusear o equipamento?'],
+  higiene: ['Como evito passar problemas de uma colmeia para outra?', 'O que devo fazer com um quadro suspeito?', 'Posso limpar material apícola com qualquer produto?', 'Porque é importante registar intervenções sanitárias?', 'Que cuidados de higiene devo ter entre apiários?', 'Como peço ajuda para desinfetar equipamento?'],
+  loques: ['Como se confirma se é loque americana?', 'A loque afeta as abelhas adultas ou a criação?', 'O que faço se vir larvas com aspeto estranho?', 'Posso trocar quadros de uma colmeia com suspeita de loque?', 'Quem realiza análises a doenças das abelhas?', 'Que folhetos da DGAV devo consultar sobre loques?'],
+  velutina: ['Vi uma vespa grande perto das colmeias, o que faço?', 'Posso aproximar-me do ninho para tirar uma fotografia?', 'Como comunico um ninho suspeito?', 'A vespa asiática e a vespa velutina são a mesma?', 'Quem pode remover um ninho de vespa?', 'É seguro tentar apanhar uma vespa velutina?'],
+  aethina: ['Como reconheço uma suspeita de Aethina tumida?', 'O pequeno escaravelho da colmeia deve ser comunicado?', 'Posso levar um quadro suspeito para outro apiário?', 'Que autoridade devo contactar sobre esta praga?', 'A MAIA pode confirmar uma infestação por fotografia?', 'O que faço primeiro se suspeitar de Aethina?'],
+  traca: ['O que são os fios nos favos?', 'Como guardar quadros sem os deixar expostos?', 'A traça da cera ataca todas as colónias?', 'Posso usar naftalina para proteger os favos?', 'Como sei se um favo precisa de avaliação?', 'Que produtos não devo aplicar perto do mel?'],
+  pesticidas: ['O que fazer se houver pulverização perto do apiário?', 'Como evitar exposição das abelhas a pesticidas?', 'Encontrei muitas abelhas mortas após uma aplicação, e agora?', 'Posso mexer num recipiente de pesticida abandonado?', 'Onde confirmo as regras sobre produtos fitofarmacêuticos?', 'Como registar uma suspeita de envenenamento?'],
+  'mel-higiene': ['Como evitar contaminar o mel durante a extração?', 'Que recipiente se deve usar para guardar mel?', 'O contacto com água pode afetar o mel?', 'Que cuidados de limpeza devo ter ao processar mel?', 'Onde consulto as regras para vender mel?', 'Como transportar o mel de forma protegida?'],
+  flora: ['Como descubro que flores as abelhas estão a visitar?', 'Que efeito tem a falta de flores na colónia?', 'Como registar as plantas em flor no apiário?', 'As abelhas visitam todas as flores?', 'Como planear recursos florais para épocas diferentes?', 'Que plantas devo escolher para apoiar polinizadores locais?'],
+  inverno: ['As abelhas hibernam como os ursos?', 'O que acontece ao enxame quando faz frio?', 'Como verifico reservas sem abrir a colmeia?', 'Porque é melhor evitar perturbar a colónia no frio?', 'O peso da colmeia ajuda no acompanhamento de inverno?', 'O que muda na atividade das abelhas durante o inverno?'],
+  picadas: ['O que devo fazer logo depois de uma picada?', 'Como ajudo alguém com uma reação forte a uma picada?', 'Posso tocar num enxame parado?', 'Como mantenho crianças e animais longe de colmeias?', 'Quando é que uma picada exige ajuda de emergência?', 'Como evitar aproximar-me demasiado de abelhas?'],
+  fumigador: ['O fumigador pode causar um incêndio?', 'Posso usar o fumigador sem um adulto?', 'Que cuidados de segurança existem com fogo no apiário?', 'O fumo substitui uma inspeção cuidadosa?', 'Como aprendo a usar um fumigador sem risco?', 'Em que condições não devo usar equipamento com chama?'],
+  componentes: ['Explica as peças de uma colmeia por palavras simples.', 'Para que servem as caixas e a tampa?', 'O que é o ninho das abelhas?', 'Que peça protege a colmeia da chuva?', 'Todas as colmeias têm as mesmas partes?', 'Como identifico as peças do meu modelo?'],
+  'modelos-colmeia': ['Quais são os modelos mais comuns de colmeia?', 'Uma colmeia tradicional é diferente de uma colmeia moderna?', 'Como sei que quadros cabem na minha caixa?', 'Posso mudar de tipo de colmeia?', 'O que devo aprender antes de comprar uma colmeia?', 'A MAIA recomenda um modelo específico?'],
+  'forca-colonia': ['Como posso comparar a força de duas colónias?', 'Quantas abelhas indicam que a colónia está forte?', 'Que papel têm as reservas na avaliação?', 'O que devo observar sem mexer demasiado na colmeia?', 'Como registo a força ao longo do ano?', 'Uma leitura de peso diz se a colónia está forte?'],
+  'agua-abelhas': ['Porque é que as abelhas recolhem água?', 'Como faço um bebedouro seguro para abelhas?', 'Que cuidados evito para as abelhas não se afogarem?', 'Um apiário deve ter água disponível?', 'As abelhas usam água para arrefecer a colmeia?', 'Como registo a disponibilidade de água?'],
+  'fluxo-nectar': ['Como reconhecer uma entrada de néctar?', 'Uma subida de peso prova que entrou néctar?', 'Porque há épocas sem néctar?', 'Como as florações afetam o peso?', 'O que devo registar durante a floração?', 'A MAIA consegue identificar a planta de onde veio o néctar?'],
+  nucleo: ['Quantos quadros tem um núcleo?', 'Um núcleo já tem uma rainha?', 'Como ganha força uma colónia pequena?', 'O núcleo precisa de ser alimentado?', 'Que diferenças há entre núcleo e enxame?', 'Como registo a instalação de um núcleo?'],
+  transumancia: ['Que documentos podem ser necessários para mover apiários?', 'Como planeio uma deslocação de colmeias?', 'O que devo verificar antes de transportar abelhas?', 'A transumância pode afetar a colónia?', 'Como atualizo a localização na MAIA?', 'Onde encontro informação oficial atualizada sobre deslocações?'],
+  registos: ['O que devo apontar depois de cada visita?', 'Como registar um tratamento veterinário?', 'Que dados ajudam a comparar o peso da colmeia?', 'Como guardar o histórico das colónias?', 'Que registos são oficiais em Portugal?', 'Como exporto os dados da MAIA?'],
+  'quadros-favos': ['Como distinguir favos de criação e de mel?', 'O que faço com favos suspeitos?', 'Qual é a função da cera alveolada?', 'Como identifico cada quadro?', 'Porque devo acompanhar a idade da cera?', 'Que risco existe ao emprestar quadros a outra colónia?'],
+  'colheita-mel': ['Que sinais se observam antes de colher mel?', 'Como evitar contaminar o mel?', 'Como guardar o mel depois de extraído?', 'Devo deixar alimento suficiente às abelhas?', 'A cristalização significa que o mel está estragado?', 'Que obrigações existem para comercializar mel?'],
+  'alimentacao-suplem': ['Como acompanho as reservas sem decidir só por uma leitura?', 'Qual é a diferença entre alimento energético e proteico?', 'A alimentação depende da estação?', 'Como evito a pilhagem durante a alimentação?', 'Que alimento pode transmitir doenças?', 'O que devo anotar quando alimento uma colónia?'],
+  'divisao-colonia': ['Que riscos existem ao dividir uma colmeia?', 'Como sei se a colónia tem força suficiente?', 'A nova colónia precisa de uma rainha?', 'A divisão é adequada em qualquer altura do ano?', 'Como acompanho uma colónia depois da divisão?', 'Onde posso aprender esta técnica com segurança?'],
+  'uniao-colonias': ['Uma colónia sem rainha deve ser unida?', 'Como evitar espalhar doenças ao unir colmeias?', 'O que pode correr mal numa união?', 'Posso juntar duas rainhas na mesma colmeia?', 'Como registo a união de colónias?', 'Quem me pode ensinar a unir colónias?'],
+  'colonia-sem-rainha': ['Uma colónia pode ter ovos e a rainha não ser vista?', 'Quanto tempo devo observar antes de concluir que falta a rainha?', 'Que outros sinais devo anotar?', 'O que é uma colmeia órfã?', 'Posso confundir ausência de ovos com ausência de rainha?', 'A quem peço ajuda para avaliar a colónia?'],
+  'padrao-criacao': ['O que são ovos, larvas e criação operculada?', 'A criação em mosaico significa sempre doença?', 'O clima altera o padrão de criação?', 'Como comparar a criação entre duas visitas?', 'Quando devo pedir análise a um técnico?', 'Devo mudar quadros de uma colónia com criação estranha?'],
+  nosemose: ['A nosemose afeta abelhas adultas?', 'Que sinais são demasiado gerais para diagnosticar Nosema?', 'Quem pode recolher amostras para análise?', 'Devo usar medicamentos sem diagnóstico?', 'Como evito partilhar material entre colmeias?', 'Onde consulto o Programa Sanitário Apícola?'],
+  'cria-giz': ['Porque aparecem larvas mumificadas?', 'Cria giz é o mesmo que loque?', 'Como descrevo a suspeita ao técnico?', 'Devo levar o favo para outro apiário?', 'Há confirmação laboratorial de doenças da criação?', 'Que cuidados de higiene devo seguir?'],
+  'recolha-polen': ['O pólen ajuda a alimentar as larvas?', 'Quando devo evitar recolher pólen?', 'Como sei se há pólen suficiente na colmeia?', 'Que diferença há entre néctar e pólen?', 'Como conservar pólen para consumo?', 'Que regras devo confirmar antes de vender pólen?'],
+  'cera-apicola': ['O que são opérculos de cera?', 'A cera pode conter resíduos?', 'Porque devo separar lotes de cera?', 'Como se faz a cera alveolada?', 'É seguro aquecer cera em casa?', 'Como evitar espalhar doenças através de favos?'],
+  propolis: ['De que plantas vem a resina da própolis?', 'A própolis é igual em todos os apiários?', 'A recolha de própolis pode afetar as abelhas?', 'Como se armazena própolis?', 'Posso vender própolis como produto apícola?', 'A própolis cura doenças em pessoas?']
+};
+for (const [articleId, questions] of Object.entries(MAIA_EXTRA_QUESTIONS)) {
+  window.MAIA_KNOWLEDGE_QUESTIONS[articleId]?.push(...questions);
+}
