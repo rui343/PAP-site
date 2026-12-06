@@ -1,7 +1,3 @@
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js';
-import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
-
-/* MAIA — lógica da aplicação.
    Os dados de gestão ficam no navegador. As medições só são mostradas quando
    são recebidas de uma API configurada pelo utilizador. */
 (() => {
@@ -11,19 +7,6 @@ import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, se
     hives: 'maia.v1.hives', visits: 'maia.v1.visits', tasks: 'maia.v1.tasks',
     measurements: 'maia.v1.measurements', photos: 'maia.v1.photos', settings: 'maia.v1.settings'
   };
-  // Firebase Auth setup: replace these values with the configuration of your web app.
-  const firebaseConfig = {
-    apiKey: 'AIzaSyCYY8qiR1cetsM9tL6eaWmhcvUoHj41Rbw',
-    authDomain: 'maia-56e51.firebaseapp.com',
-    projectId: 'maia-56e51',
-    appId: '1:337977166303:web:b9a4582e684bcc08359c6a'
-  };
-  const firebaseConfigured = Object.values(firebaseConfig).every(value => value && !value.includes('COLE_AQUI'));
-  let firebaseAuth = null;
-  if (firebaseConfigured) {
-    try { firebaseAuth = getAuth(initializeApp(firebaseConfig)); } catch { firebaseAuth = null; }
-  }
-  const LEGACY_MIGRATION_KEY = 'maia.v1.accountMigrationComplete';
   const ICONS = {
     home: '<path d="m3 10 9-7 9 7v10h-6v-6H9v6H3V10Z"/>',
     dashboard: '<rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/>',
@@ -46,68 +29,38 @@ import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, se
     edit: '<path d="m4 16.5-.8 4.3 4.3-.8L19.8 7.7a2.5 2.5 0 0 0-3.5-3.5L4 16.5Z"/><path d="m14.5 6.5 3 3"/>',
     trash: '<path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3"/>',
     bee: '<path d="M8 10c-2-2-4-1-4 1s2 3 4 2M16 10c2-2 4-1 4 1s-2 3-4 2"/><ellipse cx="12" cy="12" rx="4.5" ry="5.5"/><path d="M9 10h6M8 15l-2 2m10-2 2 2"/>',
-    chat: '<path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5 8 8 0 0 1-3.5-.8L4 20l1.3-4A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 11h8M8 14h5"/>'
+    book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21V5.5Z"/><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20M8 7h8m-8 4h8"/>'
   };
 
   const readJSON = (key, fallback) => {
     try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; }
     catch { return fallback; }
   };
-  const THEME_KEY = 'maia.v1.theme';
-  const savedTheme = () => {
-    try { return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }
-    catch { return 'light'; }
-  };
-  const defaultSettings = () => ({ theme: savedTheme(), pollSeconds: 30, thresholds: {} });
-  let currentUser = null;
-  let authMode = 'signin';
-  let authMessage = '';
-  let authMessageKind = 'info';
-  let authBusy = false;
   const data = {
     hives: readJSON(KEYS.hives, []), visits: readJSON(KEYS.visits, []), tasks: readJSON(KEYS.tasks, []),
     measurements: readJSON(KEYS.measurements, []), photos: readJSON(KEYS.photos, []),
-    settings: { ...defaultSettings(), ...readJSON(KEYS.settings, {}) }
+    settings: { theme: 'light', pollSeconds: 30, thresholds: {}, ...readJSON(KEYS.settings, {}) }
   };
   let view = 'home';
   let selectedHive = null;
+  let selectedArticleId = null;
+  let lastKnowledgeArticleId = null;
+  let chatHistory = [];
+  let chatBusy = false;
+  let knowledgeQuery = '';
+  let knowledgeCategory = 'Todas';
   let pollTimer = null;
   let sensorState = 'unconfigured';
   let cameraState = 'unconfigured';
   let toastTimer = null;
-  let chatOpen = false;
-  const chatMessages = [{ role: 'assistant', text: 'Olá! Sou o assistente da MAIA. Posso ajudar com a utilização do site e com as funções do apiário.' }];
-  const ipmaState = { places: null, weatherTypes: new Map(), windClasses: new Map(), forecast: null, forecastFor: null, loadingPlaces: false, loadingForecast: false, error: '' };
-  const IPMA_API = 'https://api.ipma.pt/open-data';
 
-  const userStorageKey = (key, userId = currentUser?.id) => `${key}.user.${userId}`;
-  function resetData() {
-    data.hives = []; data.visits = []; data.tasks = []; data.measurements = []; data.photos = [];
-    data.settings = defaultSettings();
-  }
-  function loadUserData(userId) {
-    const hasAccountData = Object.values(KEYS).some(key => localStorage.getItem(userStorageKey(key, userId)) !== null);
-    const hasLegacyData = Object.values(KEYS).some(key => localStorage.getItem(key) !== null);
-    if (!hasAccountData && hasLegacyData && !localStorage.getItem(LEGACY_MIGRATION_KEY)) {
-      persist();
-      localStorage.setItem(LEGACY_MIGRATION_KEY, userId);
-      return;
-    }
-    data.hives = readJSON(userStorageKey(KEYS.hives, userId), []);
-    data.visits = readJSON(userStorageKey(KEYS.visits, userId), []);
-    data.tasks = readJSON(userStorageKey(KEYS.tasks, userId), []);
-    data.measurements = readJSON(userStorageKey(KEYS.measurements, userId), []);
-    data.photos = readJSON(userStorageKey(KEYS.photos, userId), []);
-    data.settings = { ...defaultSettings(), ...readJSON(userStorageKey(KEYS.settings, userId), {}) };
-  }
   const persist = () => {
-    if (!currentUser) return;
-    localStorage.setItem(userStorageKey(KEYS.hives), JSON.stringify(data.hives));
-    localStorage.setItem(userStorageKey(KEYS.visits), JSON.stringify(data.visits));
-    localStorage.setItem(userStorageKey(KEYS.tasks), JSON.stringify(data.tasks));
-    localStorage.setItem(userStorageKey(KEYS.measurements), JSON.stringify(data.measurements));
-    localStorage.setItem(userStorageKey(KEYS.photos), JSON.stringify(data.photos));
-    localStorage.setItem(userStorageKey(KEYS.settings), JSON.stringify(data.settings));
+    localStorage.setItem(KEYS.hives, JSON.stringify(data.hives));
+    localStorage.setItem(KEYS.visits, JSON.stringify(data.visits));
+    localStorage.setItem(KEYS.tasks, JSON.stringify(data.tasks));
+    localStorage.setItem(KEYS.measurements, JSON.stringify(data.measurements));
+    localStorage.setItem(KEYS.photos, JSON.stringify(data.photos));
+    localStorage.setItem(KEYS.settings, JSON.stringify(data.settings));
   };
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   const icon = (name, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
@@ -123,11 +76,17 @@ import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, se
   const num = (value, digits = 1) => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value)) ? Number(value).toLocaleString('pt-PT', { maximumFractionDigits: digits }) : '—';
   const setTheme = theme => {
     data.settings.theme = theme === 'dark' ? 'dark' : 'light';
-    try { localStorage.setItem(THEME_KEY, data.settings.theme); } catch {}
     document.documentElement.dataset.theme = data.settings.theme;
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', data.settings.theme === 'dark' ? '#101b16' : '#f6f7f3');
     persist();
   };
+  function updateChatDisclosure() {
+    const disclosure = document.querySelector('#chat-disclaimer');
+    if (!disclosure) return;
+    disclosure.textContent = data.settings.assistantUrl
+      ? 'Perguntas e últimas mensagens enviadas ao serviço configurado · confirma respostas técnicas.'
+      : 'Base local da MAIA · liga um serviço de IA em Definições para perguntas mais amplas.';
+  }
   const notify = message => {
     const toast = document.querySelector('#toast'); toast.textContent = message; toast.classList.add('show');
     clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
@@ -137,14 +96,13 @@ import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, se
     return valid.length ? valid.reduce((a, b) => a + b, 0) / valid.length : null;
   };
   const sensorValues = record => {
-    if (!record) return { t11: [], h11: [], t22: null, tAll: [], hAll: [], weight: null };
+    if (!record) return { t11: [], h11: [], tAll: [], hAll: [], weight: null };
     const valid = value => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value));
     const t11 = [record.dht11_1?.temperature, record.dht11_2?.temperature].filter(valid).map(Number);
     const h11 = [record.dht11_1?.humidity, record.dht11_2?.humidity].filter(valid).map(Number);
-    const t22 = valid(record.dht22?.temperature) ? Number(record.dht22.temperature) : null;
-    const temps = [...t11, t22].filter(valid).map(Number);
+    const temps = [...t11, record.dht22?.temperature].filter(valid).map(Number);
     const hums = [...h11, record.dht22?.humidity].filter(valid).map(Number);
-    return { t11, h11, t22, tAll: temps, hAll: hums, weight: valid(record.weightKg) ? Number(record.weightKg) : null };
+    return { t11, h11, tAll: temps, hAll: hums, weight: valid(record.weightKg) ? Number(record.weightKg) : null };
   };
   const sortedMeasurements = records => [...records].sort((a, b) => new Date(a.measuredAt) - new Date(b.measuredAt));
   const latestMeasurements = () => {
@@ -164,22 +122,20 @@ import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, se
   }
   const navItems = [
     ['dashboard', 'Painel principal', 'dashboard'], ['hives', 'Colmeias', 'hive'], ['monitoring', 'Monitorização', 'sensor'],
-    ['activities', 'Visitas e tarefas', 'task'], ['camera', 'Câmara e imagens', 'camera'], ['settings', 'Definições', 'settings']
+    ['activities', 'Visitas e tarefas', 'task'], ['camera', 'Câmara e imagens', 'camera'], ['knowledge', 'Biblioteca apícola', 'book'], ['settings', 'Definições', 'settings']
   ];
   function renderTopbar() {
     const topbar = document.querySelector('#topbar');
     if (view === 'home') {
-      topbar.innerHTML = `<div class="topbar-inner">${logo()}<nav class="top-nav" id="top-nav"><a href="#funcionalidades">Funcionalidades</a><a href="#sobre">Sobre a MAIA</a></nav><div class="top-tools"><button class="icon-button" data-action="theme-toggle" aria-label="Alternar tema">${icon(data.settings.theme === 'dark' ? 'sun' : 'moon')}</button><button class="button primary" data-action="open-auth">Entrar no painel ${icon('arrow')}</button><button class="icon-button menu-button" data-action="menu" aria-label="Abrir menu">☰</button></div></div>`;
-    } else if (view === 'auth') {
-      topbar.innerHTML = `<div class="topbar-inner">${logo()}<div class="top-tools"><button class="button" data-view="home">Página inicial</button></div></div>`;
+      topbar.innerHTML = `<div class="topbar-inner">${logo()}<nav class="top-nav" id="top-nav"><a href="#funcionalidades">Funcionalidades</a><a href="#sobre">Sobre a MAIA</a></nav><div class="top-tools"><button class="icon-button" data-action="theme-toggle" aria-label="Alternar tema">${icon(data.settings.theme === 'dark' ? 'sun' : 'moon')}</button><button class="button primary" data-view="dashboard">Entrar no painel ${icon('arrow')}</button><button class="icon-button menu-button" data-action="menu" aria-label="Abrir menu">☰</button></div></div>`;
     } else {
-      topbar.innerHTML = `<div class="topbar-inner">${logo()}<nav class="top-nav" id="top-nav">${navItems.map(([id, label, ico]) => `<a href="#${id}" data-view="${id}" class="${view === id || (view === 'hive-detail' && id === 'hives') ? 'active' : ''}">${label}</a>`).join('')}</nav><div class="top-tools"><button class="icon-button" data-action="theme-toggle" aria-label="Alternar tema">${icon(data.settings.theme === 'dark' ? 'sun' : 'moon')}</button><button class="button" data-action="sign-out">Terminar sessão</button><button class="icon-button menu-button" data-action="menu" aria-label="Abrir menu">☰</button></div></div>`;
+      topbar.innerHTML = `<div class="topbar-inner">${logo()}<nav class="top-nav" id="top-nav">${navItems.map(([id, label]) => `<a href="#${id}" data-view="${id}" class="${view === id || (view === 'hive-detail' && id === 'hives') || (view === 'knowledge-article' && id === 'knowledge') ? 'active' : ''}">${label}</a>`).join('')}</nav><div class="top-tools"><button class="icon-button" data-action="theme-toggle" aria-label="Alternar tema">${icon(data.settings.theme === 'dark' ? 'sun' : 'moon')}</button><button class="button" data-view="home">Página inicial</button><button class="icon-button menu-button" data-action="menu" aria-label="Abrir menu">☰</button></div></div>`;
     }
   }
   function renderHome() {
     return `<div class="landing">
       <section class="landing-hero" id="sobre">
-        <div class="landing-copy"><p class="eyebrow">Plataforma inteligente de gestão e monitorização de apiários</p><h1>Mais cuidado com as colmeias.<br><span>Mais visão do apiário.</span></h1><p>A MAIA reúne num só lugar as medições ambientais, o peso das colmeias, as imagens e o trabalho diário do apicultor.</p><div class="landing-actions"><button class="button primary" data-action="open-auth">Entrar no painel ${icon('arrow')}</button><a class="button outline" href="#funcionalidades">Conhecer funcionalidades</a></div><p class="landing-meta">Projeto de apicultura e tecnologia · Cria uma conta ou inicia sessão para abrir o painel.</p></div>
+        <div class="landing-copy"><p class="eyebrow">Plataforma inteligente de gestão e monitorização de apiários</p><h1>Mais cuidado com as colmeias.<br><span>Mais visão do apiário.</span></h1><p>A MAIA reúne num só lugar as medições ambientais, o peso das colmeias, as imagens e o trabalho diário do apicultor.</p><div class="landing-actions"><button class="button primary" data-view="dashboard">Entrar no painel ${icon('arrow')}</button><a class="button outline" href="#funcionalidades">Conhecer funcionalidades</a><button class="button outline" data-view="knowledge">Biblioteca apícola</button></div><p class="landing-meta">Projeto de apicultura e tecnologia · Sem autenticação nesta versão</p></div>
         <div class="apiary-art" role="img" aria-label="Ilustração de apiário entre árvores e colmeias"><svg viewBox="0 0 600 400" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#b7d4a8"/><stop offset="1" stop-color="#e8d797"/></linearGradient><linearGradient id="hill" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7eae75"/><stop offset="1" stop-color="#426f4d"/></linearGradient></defs><rect x="8" y="12" width="584" height="374" rx="30" fill="url(#sky)"/><circle cx="475" cy="86" r="43" fill="#f5d679" opacity=".96"/><path d="M9 221c92-56 169-41 251 2 87-45 203-60 332-4v137H9V221Z" fill="#8cb580"/><path d="M9 263c110-46 213-10 293 14 95-39 194-33 290-5v104H9V263Z" fill="url(#hill)"/><path d="M55 274c22-92 78-125 123-134-4 67-38 123-123 134Z" fill="#315e43"/><path d="M68 257c26-64 57-91 98-112M529 267c-11-86-54-129-92-152 0 69 26 125 92 152Z" fill="#315e43"/><path d="M500 249c-16-69-44-104-77-133" stroke="#d4d3a1" stroke-width="5" fill="none"/><g transform="translate(205 174)"><path d="M17 53h130v102H17z" fill="#d49b3d"/><path d="M9 48h146v17H9zM16 79h132v13H16zM16 108h132v13H16z" fill="#f0c56a" stroke="#9b6726" stroke-width="3"/><path d="M50 155v20m64-20v20" stroke="#684a27" stroke-width="8" stroke-linecap="round"/><path d="M65 133h34v22H65z" fill="#704b28"/><path d="M72 142h20" stroke="#e2b75a" stroke-width="3"/></g><g transform="translate(374 218) scale(.68)"><path d="M17 53h130v102H17z" fill="#d49b3d"/><path d="M9 48h146v17H9zM16 79h132v13H16zM16 108h132v13H16z" fill="#f0c56a" stroke="#9b6726" stroke-width="3"/><path d="M50 155v20m64-20v20" stroke="#684a27" stroke-width="8" stroke-linecap="round"/><path d="M65 133h34v22H65z" fill="#704b28"/></g><g transform="translate(96 102)"><ellipse cx="18" cy="14" rx="10" ry="7" fill="#fff5d8" opacity=".9"/><ellipse cx="35" cy="14" rx="10" ry="7" fill="#fff5d8" opacity=".9"/><ellipse cx="27" cy="18" rx="13" ry="9" fill="#252f24"/><path d="M21 11v14m12-14v14" stroke="#edb745" stroke-width="4"/><path d="m27 8 4-6m-4 6-5-6" stroke="#252f24" stroke-width="2" stroke-linecap="round"/></g><g fill="#f4db8d"><circle cx="179" cy="300" r="4"/><circle cx="167" cy="316" r="3"/><circle cx="455" cy="303" r="4"/><circle cx="433" cy="323" r="3"/><circle cx="300" cy="279" r="3"/></g><rect x="8" y="12" width="584" height="374" rx="30" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="2"/></svg></div>
       </section>
       <section class="feature-section" id="funcionalidades"><div class="view-width"><p class="eyebrow">Uma visão completa do apiário</p><h2>As ferramentas do apicultor, ligadas entre si.</h2><p class="section-intro">Organiza a informação das colmeias, acompanha sensores e mantém o registo do trabalho realizado. O painel não inventa medições: os valores aparecem quando a fonte real estiver ligada.</p><div class="feature-grid">
@@ -192,39 +148,24 @@ import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, se
     </div>`;
   }
 
-  function renderAuthPage() {
-    if (!firebaseAuth) {
-      const message = firebaseConfigured
-        ? 'Não foi possível iniciar o Firebase Auth. Confirma a configuração da aplicação Web e tenta novamente.'
-        : 'A autenticação ainda não está configurada. Cria uma aplicação Web Firebase e coloca os dados de configuração no início do ficheiro app.js.';
-      return `<div class="auth-page"><section class="card auth-card"><p class="eyebrow">Acesso à MAIA</p><h1>Ativar contas de utilizador</h1><p>${message}</p><div class="notice"><span class="notice-icon">i</span><div><strong>É necessária uma configuração única</strong><p>Depois da configuração, os utilizadores poderão criar conta com email e palavra-passe. As palavras-passe são geridas pelo Firebase Auth.</p></div></div><button class="button" data-view="home">Voltar à página inicial</button></section></div>`;
-    }
-    const creating = authMode === 'signup';
-    const feedbackClass = authMessageKind === 'error' ? 'auth-feedback error' : 'auth-feedback';
-    return `<div class="auth-page"><section class="card auth-card"><p class="eyebrow">Acesso à MAIA</p><h1>${creating ? 'Criar conta' : 'Entrar no painel'}</h1><p>${creating ? 'Regista o teu email e escolhe uma palavra-passe para começar.' : 'Inicia sessão para continuar para o painel do apiário.'}</p><form id="auth-form" class="auth-form"><div class="field"><label for="auth-email">Email</label><input id="auth-email" name="email" type="email" autocomplete="email" required maxlength="254" placeholder="nome@exemplo.pt"></div><div class="field"><label for="auth-password">Palavra-passe</label><input id="auth-password" name="password" type="password" autocomplete="${creating ? 'new-password' : 'current-password'}" required minlength="8" placeholder="Pelo menos 8 caracteres"></div>${creating ? '<div class="field"><label for="auth-password-confirm">Confirmar palavra-passe</label><input id="auth-password-confirm" name="passwordConfirm" type="password" autocomplete="new-password" required minlength="8" placeholder="Repete a palavra-passe"></div>' : ''}<p class="auth-hint">${creating ? 'Poderás ter de confirmar o email antes de entrar.' : 'Ainda não tens conta? Usa o botão abaixo para criar uma.'}</p><p class="${feedbackClass}" id="auth-feedback" role="status" aria-live="polite">${esc(authMessage)}</p><button class="button primary auth-submit" type="submit" ${authBusy ? 'disabled' : ''}>${authBusy ? 'Aguarda…' : creating ? 'Criar conta' : 'Entrar'}</button></form>${creating ? '' : '<button class="auth-switch" type="button" data-action="reset-password">Esqueci a palavra-passe</button>'}<button class="auth-switch" type="button" data-action="toggle-auth">${creating ? 'Já tenho conta — iniciar sessão' : 'Novo utilizador? Criar conta'}</button><p class="auth-privacy">Os dados do apiário continuam guardados neste navegador; ainda não são sincronizados entre dispositivos.</p></section></div>`;
-  }
   function pageHead(title, subtitle, action = '') {
     return `<div class="page-head"><div><p class="eyebrow">MAIA · Apiário</p><h1>${title}</h1><p>${subtitle}</p></div>${action}</div>`;
   }
   function panelShell(content) {
-    return `<div class="app-layout"><aside class="sidebar"><p class="sidebar-label">Gestão do apiário</p>${navItems.map(([id, label, ico]) => `<button class="side-link ${view === id || (view === 'hive-detail' && id === 'hives') ? 'active' : ''}" data-view="${id}">${icon(ico)}${label}</button>`).join('')}<div class="side-note"><strong>${sensorState === 'connected' ? 'Sensores ligados' : 'Fontes por configurar'}</strong>${sensorState === 'connected' ? 'A receber medições da API.' : 'As leituras reais aparecem após configurar uma fonte.'}</div></aside><section class="view"><div class="view-width">${content}</div></section></div>`;
+    return `<div class="app-layout"><aside class="sidebar"><p class="sidebar-label">Gestão do apiário</p>${navItems.map(([id, label, ico]) => `<button class="side-link ${view === id || (view === 'hive-detail' && id === 'hives') || (view === 'knowledge-article' && id === 'knowledge') ? 'active' : ''}" data-view="${id}">${icon(ico)}${label}</button>`).join('')}<div class="side-note"><strong>${sensorState === 'connected' ? 'Sensores ligados' : 'Fontes por configurar'}</strong>${sensorState === 'connected' ? 'A receber medições da API.' : 'As leituras reais aparecem após configurar uma fonte.'}</div></aside><section class="view"><div class="view-width">${content}</div></section></div>`;
   }
   function statCard(label, value, note, iconName, amber = false) {
     return `<article class="card stat-card"><div class="stat-head"><span>${label}</span><span class="stat-icon ${amber ? 'amber' : ''}">${icon(iconName)}</span></div><div class="stat-value">${value}</div><div class="stat-foot">${note}</div></article>`;
   }
-  function latestReadingRows(records, limit = 6, perHive = false) {
+  function latestReadingRows(records, limit = 6) {
     const rows = [...records].sort((a, b) => new Date(b.measuredAt) - new Date(a.measuredAt)).slice(0, limit);
     if (!rows.length) return `<div class="empty-state"><div><strong>Sem medições recebidas</strong>Configura a API dos sensores nas definições para começar a criar histórico.</div></div>`;
-    return `<div class="table-wrap"><table><thead><tr><th>Data e hora</th><th>Colmeia</th>${perHive ? '<th>Exterior · média DHT11</th><th>Interior · DHT22</th>' : '<th>Temp. média</th>'}<th>Humidade média</th><th>Peso</th></tr></thead><tbody>${rows.map(r => { const v = sensorValues(r); const temperatures = perHive ? `<td>${average(v.t11) == null ? '—' : `${num(average(v.t11))} °C`}</td><td>${v.t22 == null ? '—' : `${num(v.t22)} °C`}</td>` : `<td>${num(average(v.tAll))}${v.tAll.length ? ' °C' : '—'}</td>`; return `<tr><td>${fmtDateTime(r.measuredAt)}</td><td>${esc(hiveLabel(r.hiveId))}</td>${temperatures}<td>${num(average(v.hAll))}${v.hAll.length ? ' %' : '—'}</td><td>${v.weight == null ? '—' : `${num(v.weight)} kg`}</td></tr>`; }).join('')}</tbody></table></div>`;
+    return `<div class="table-wrap"><table><thead><tr><th>Data e hora</th><th>Colmeia</th><th>Temp. média</th><th>Humidade média</th><th>Peso</th></tr></thead><tbody>${rows.map(r => { const v = sensorValues(r); return `<tr><td>${fmtDateTime(r.measuredAt)}</td><td>${esc(hiveLabel(r.hiveId))}</td><td>${num(average(v.tAll))}${v.tAll.length ? ' °C' : '—'}</td><td>${num(average(v.hAll))}${v.hAll.length ? ' %' : '—'}</td><td>${v.weight == null ? '—' : `${num(v.weight)} kg`}</td></tr>`; }).join('')}</tbody></table></div>`;
   }
   function chartSvg(records, field, color = '#5a9b6e') {
     const points = records.map(r => {
       const v = sensorValues(r);
-      const value = field === 'outside-temperature' ? average(v.t11)
-        : field === 'inside-temperature' ? v.t22
-        : field === 'temperature' ? average(v.tAll)
-        : field === 'humidity' ? average(v.hAll) : v.weight;
-      return { date: r.measuredAt, value };
+      return { date: r.measuredAt, value: field === 'temperature' ? average(v.tAll) : field === 'humidity' ? average(v.hAll) : v.weight };
     }).filter(p => Number.isFinite(p.value)).slice(-18);
     if (!points.length) return `<div class="chart-empty">Ainda não existem medições reais para este gráfico.</div>`;
     const width = 600, height = 155, left = 32, right = 12, top = 12, bottom = 25;
@@ -271,90 +212,11 @@ import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, se
     return `${pageHead('Painel principal', 'Resumo do estado dos apiários e da atividade recente.', `<button class="button" data-action="sync">${icon('refresh')} Atualizar dados</button>`)}
       <div class="card status-summary"><span class="stat-icon">${icon('bee')}</span><div><strong>Estado geral do apiário</strong><small>${apiaryStatus} · o estado reflete apenas a ligação e os dados recebidos.</small></div><i class="dot ${sensorState === 'connected' ? 'ok' : sensorState === 'error' ? 'error' : ''}"></i></div>
       ${sensorState === 'connected' ? '' : `<div class="notice"><span class="notice-icon">i</span><div><strong>Ligação aos sensores ainda não configurada</strong><p>Os indicadores ficam vazios até receberem medições reais. Configura a API em Definições.</p></div><button class="button small" data-view="settings">Configurar</button></div>`}
-      ${ipmaWeatherPanel()}
       <div class="grid stats-grid" style="margin-top:15px">${statCard('Total de colmeias', data.hives.length, 'Registadas neste navegador', 'hive')}${statCard('Temperatura média', t == null ? '<span class="data-empty">Sem dados</span>' : `${num(t)}<small> °C</small>`, 'Média das leituras mais recentes', 'temp', true)}${statCard('Humidade média', h == null ? '<span class="data-empty">Sem dados</span>' : `${num(h)}<small> %</small>`, 'Média das leituras mais recentes', 'drop')}${statCard('Peso médio registado', w == null ? '<span class="data-empty">Sem dados</span>' : `${num(w)}<small> kg</small>`, 'Apenas colmeias com leitura de peso', 'weight', true)}</div>
       <div class="section-row"><div><h2>Evolução das medições</h2><p>Gráficos construídos apenas com dados recebidos.</p></div><button class="section-action" data-view="monitoring">Ver monitorização →</button></div>
       <div class="grid chart-grid">${chartCard('Temperatura', 'Média dos sensores disponíveis · °C', sortedMeasurements(data.measurements), 'temperature')}${chartCard('Humidade', 'Média dos sensores disponíveis · %', sortedMeasurements(data.measurements), 'humidity')}${chartCard('Peso', 'Leitura da célula de carga · kg', sortedMeasurements(data.measurements), 'weight')}</div>
       <div class="two-col"><section><div class="section-row"><h2>Últimas medições</h2><button class="section-action" data-view="monitoring">Histórico →</button></div>${latestReadingRows(data.measurements, 5)}</section><section><div class="section-row"><h2>Alertas importantes</h2><button class="section-action" data-view="settings">Definir limites →</button></div>${currentAlerts()}</section></div>
       <section><div class="section-row"><div><h2>Atividade recente</h2><p>Visitas registadas e tarefas do apicultor.</p></div><button class="section-action" data-view="activities">Ver atividades →</button></div>${activity.length ? `<div class="table-wrap"><table><thead><tr><th>Data</th><th>Tipo</th><th>Registo</th><th>Colmeia</th></tr></thead><tbody>${activity.map(a => `<tr><td>${fmtDate(a.date)}</td><td>${esc(a.type)}</td><td>${esc(a.title)}${a.text ? ` · ${esc(a.text)}` : ''}</td><td>${esc(hiveLabel(a.hiveId))}</td></tr>`).join('')}</tbody></table></div>` : `<div class="empty-state"><div><strong>Sem atividades registadas</strong>As visitas e tarefas aparecem aqui depois de serem criadas.</div></div>`}</section>`;
-  }
-
-  function selectedIpmaLocalityId() {
-    if (!ipmaState.places?.length) return '';
-    const savedId = String(data.settings.ipmaLocalityId || '');
-    if (savedId && ipmaState.places.some(place => String(place.globalIdLocal) === savedId)) return savedId;
-    const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-    const locations = data.hives.map(h => normalize(h.location)).filter(Boolean);
-    const exactMatch = ipmaState.places.find(place => locations.includes(normalize(place.local)));
-    if (exactMatch) {
-      data.settings.ipmaLocalityId = String(exactMatch.globalIdLocal);
-      persist();
-      return String(exactMatch.globalIdLocal);
-    }
-    return '';
-  }
-  function ipmaWeatherPanel() {
-    const placeId = selectedIpmaLocalityId();
-    const place = ipmaState.places?.find(item => String(item.globalIdLocal) === placeId);
-    const options = (ipmaState.places || []).slice().sort((a, b) => a.local.localeCompare(b.local, 'pt-PT')).map(item => `<option value="${esc(item.globalIdLocal)}" ${String(item.globalIdLocal) === placeId ? 'selected' : ''}>${esc(item.local)}</option>`).join('');
-    let body = '<p class="weather-message">A carregar localidades do IPMA…</p>';
-    if (ipmaState.error) body = `<div class="weather-error"><p class="weather-message error">${esc(ipmaState.error)}</p>${!ipmaState.places ? '<button class="button small" data-action="ipma-places">Tentar novamente</button>' : ''}</div>`;
-    else if (ipmaState.loadingForecast) body = '<p class="weather-message">A obter a previsão do IPMA…</p>';
-    else if (!placeId) body = '<p class="weather-message">Escolhe a localidade mais próxima do apiário para consultar a previsão.</p>';
-    else if (ipmaState.forecastFor === placeId && ipmaState.forecast?.length) {
-      body = `<div class="weather-days">${ipmaState.forecast.slice(0, 5).map(item => {
-        const weather = ipmaState.weatherTypes.get(String(item.idWeatherType)) || 'Previsão diária';
-        const wind = ipmaState.windClasses.get(String(item.classWindSpeed)) || `classe ${item.classWindSpeed ?? '—'}`;
-        const rain = item.precipitaProb ?? item.probPrecipita;
-        return `<article class="weather-day"><span class="weather-date">${fmtDate(item.forecastDate, { weekday: 'short', day: '2-digit', month: 'short' })}</span><strong class="weather-description">${esc(weather)}</strong><div class="weather-temps"><strong>${item.tMax == null ? '—' : `${num(item.tMax, 0)}°`}</strong><span>${item.tMin == null ? '—' : `${num(item.tMin, 0)}°`}</span></div><span class="weather-detail">Chuva: ${rain == null ? '—' : `${num(rain, 0)}%`}</span><span class="weather-detail">Vento: ${esc(wind)} · ${esc(item.predWindDir || '—')}</span></article>`;
-      }).join('')}</div><p class="weather-updated">Atualização IPMA: ${ipmaState.updatedAt ? fmtDateTime(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(ipmaState.updatedAt) ? ipmaState.updatedAt : `${ipmaState.updatedAt}Z`) : 'não indicada'}</p>`;
-    } else if (placeId) body = '<p class="weather-message">Ainda não foi possível carregar a previsão.</p>';
-    const disabled = !ipmaState.places?.length || !placeId || ipmaState.loadingForecast;
-    return `<section class="card weather-panel"><div class="weather-heading"><div><p class="eyebrow">Fonte oficial · IPMA</p><h2>Clima previsto no apiário</h2><p>Previsão diária até 5 dias para ${place ? esc(place.local) : 'a localidade escolhida'}.</p></div><div class="weather-actions"><label class="weather-location"><span>Localidade do apiário</span><select id="ipma-location" ${ipmaState.places ? '' : 'disabled'}><option value="">Escolhe uma localidade…</option>${options}</select></label><button class="icon-button" data-action="ipma-refresh" aria-label="Atualizar previsão" title="Atualizar previsão" ${disabled ? 'disabled' : ''}>${icon('refresh')}</button></div></div><div id="ipma-weather-body">${body}</div><div class="weather-attribution"><span>Fonte: <a href="https://api.ipma.pt/" target="_blank" rel="noopener noreferrer">API aberta do IPMA</a></span><a href="https://www.ipma.pt/pt/otempo/prev.localidade.hora/" target="_blank" rel="noopener noreferrer">Consultar previsão oficial de 10 dias no IPMA ↗</a></div></section>`;
-  }
-  async function fetchIpmaJson(path) {
-    const response = await fetch(`${IPMA_API}/${path}`, { cache: 'no-store', headers: { Accept: 'application/json' } });
-    if (!response.ok) throw new Error(`O IPMA respondeu com o estado ${response.status}.`);
-    return response.json();
-  }
-  async function loadIpmaPlaces() {
-    if (ipmaState.loadingPlaces || ipmaState.places) return;
-    ipmaState.loadingPlaces = true;
-    try {
-      const [places, types, winds] = await Promise.all([
-        fetchIpmaJson('distrits-islands.json'), fetchIpmaJson('weather-type-classe.json'), fetchIpmaJson('wind-speed-daily-classe.json')
-      ]);
-      ipmaState.places = (places.data || []).filter(item => item.globalIdLocal && item.local);
-      ipmaState.weatherTypes = new Map((types.data || []).map(item => [String(item.idWeatherType), item.descWeatherTypePT]));
-      ipmaState.windClasses = new Map((winds.data || []).map(item => [String(item.classWindSpeed), item.descClassWindSpeedPT]));
-      ipmaState.error = '';
-    } catch {
-      ipmaState.error = 'Não foi possível obter as localidades do IPMA. Verifica a ligação à Internet e tenta novamente.';
-    } finally {
-      ipmaState.loadingPlaces = false;
-      if (view === 'dashboard') render();
-    }
-    const id = selectedIpmaLocalityId();
-    if (id && !ipmaState.error) await loadIpmaForecast(id);
-  }
-  async function loadIpmaForecast(placeId, force = false) {
-    if (!placeId || ipmaState.loadingForecast) return;
-    if (!force && ipmaState.forecastFor === placeId && ipmaState.forecast?.length) return;
-    ipmaState.loadingForecast = true; ipmaState.error = '';
-    if (view === 'dashboard') render();
-    try {
-      const payload = await fetchIpmaJson(`forecast/meteorology/cities/daily/${encodeURIComponent(placeId)}.json`);
-      ipmaState.forecast = Array.isArray(payload.data) ? payload.data.slice(0, 5) : [];
-      ipmaState.forecastFor = String(placeId);
-      ipmaState.updatedAt = payload.dataUpdate || '';
-      if (!ipmaState.forecast.length) ipmaState.error = 'O IPMA ainda não disponibilizou previsões para esta localidade.';
-    } catch {
-      ipmaState.forecast = null; ipmaState.forecastFor = null;
-      ipmaState.error = 'Não foi possível carregar a previsão do IPMA. Tenta novamente mais tarde.';
-    } finally {
-      ipmaState.loadingForecast = false;
-      if (view === 'dashboard') render();
-    }
   }
 
   function renderHives() {
@@ -375,9 +237,9 @@ import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, se
     const activity = activities().filter(a => a.hiveId === h.identifier);
     return `${pageHead(`${esc(h.identifier)} · ${esc(h.name)}`, `${esc(h.location || 'Localização por indicar')} · Instalada em ${fmtDate(h.installDate)}`, `<button class="button" data-action="edit-hive" data-id="${esc(h.identifier)}">${icon('edit')} Editar colmeia</button>`)}
       <div class="section-row"><h2>Última medição</h2><button class="section-action" data-view="monitoring">Abrir monitorização →</button></div>
-      <div class="grid stats-grid">${statCard('Temperatura exterior', average(vals.t11) == null ? '<span class="data-empty">Sem dados</span>' : `${num(average(vals.t11))}<small> °C</small>`, 'Média dos dois DHT11', 'temp', true)}${statCard('Temperatura interior', vals.t22 == null ? '<span class="data-empty">Sem dados</span>' : `${num(vals.t22)}<small> °C</small>`, 'Leitura do DHT22 dentro da colmeia', 'temp')}${statCard('Humidade média', average(vals.hAll) == null ? '<span class="data-empty">Sem dados</span>' : `${num(average(vals.hAll))}<small> %</small>`, 'Leituras DHT disponíveis', 'drop')}${statCard('Peso atual', vals.weight == null ? '<span class="data-empty">Sem dados</span>' : `${num(vals.weight)}<small> kg</small>`, 'Célula de carga + HX711', 'weight', true)}${statCard('Medições guardadas', records.length, 'Recebidas da fonte configurada', 'sensor')}</div>
-      <div class="section-row"><h2>Histórico desta colmeia</h2></div><div class="grid chart-grid">${chartCard('Temperatura exterior', 'Média dos dois DHT11 · °C', records, 'outside-temperature')}${chartCard('Temperatura interior', 'Leitura do DHT22 · °C', records, 'inside-temperature')}${chartCard('Humidade', 'Média das leituras disponíveis · %', records, 'humidity')}${chartCard('Peso', 'Célula de carga · kg', records, 'weight')}</div>
-      <div class="two-col"><section><div class="section-row"><h2>Medições</h2></div>${latestReadingRows(records, 20, true)}</section><section><div class="section-row"><h2>Visitas e tarefas</h2></div>${activity.length ? `<div class="table-wrap"><table><thead><tr><th>Data</th><th>Tipo</th><th>Descrição</th></tr></thead><tbody>${activity.map(a => `<tr><td>${fmtDate(a.date)}</td><td>${esc(a.type)}</td><td>${esc(a.title)} · ${esc(a.text || '')}</td></tr>`).join('')}</tbody></table></div>` : `<div class="empty-state"><div><strong>Sem histórico de atividades</strong>Os registos desta colmeia aparecerão aqui.</div></div>`}</section></div>
+      <div class="grid stats-grid">${statCard('Temperatura média', average(vals.tAll) == null ? '<span class="data-empty">Sem dados</span>' : `${num(average(vals.tAll))}<small> °C</small>`, 'Leituras DHT disponíveis', 'temp', true)}${statCard('Humidade média', average(vals.hAll) == null ? '<span class="data-empty">Sem dados</span>' : `${num(average(vals.hAll))}<small> %</small>`, 'Leituras DHT disponíveis', 'drop')}${statCard('Peso atual', vals.weight == null ? '<span class="data-empty">Sem dados</span>' : `${num(vals.weight)}<small> kg</small>`, 'Célula de carga + HX711', 'weight', true)}${statCard('Medições guardadas', records.length, 'Recebidas da fonte configurada', 'sensor')}</div>
+      <div class="section-row"><h2>Histórico desta colmeia</h2></div><div class="grid chart-grid">${chartCard('Temperatura', 'Média dos sensores disponíveis · °C', records, 'temperature')}${chartCard('Humidade', 'Média dos sensores disponíveis · %', records, 'humidity')}${chartCard('Peso', 'Célula de carga · kg', records, 'weight')}</div>
+      <div class="two-col"><section><div class="section-row"><h2>Medições</h2></div>${latestReadingRows(records, 20)}</section><section><div class="section-row"><h2>Visitas e tarefas</h2></div>${activity.length ? `<div class="table-wrap"><table><thead><tr><th>Data</th><th>Tipo</th><th>Descrição</th></tr></thead><tbody>${activity.map(a => `<tr><td>${fmtDate(a.date)}</td><td>${esc(a.type)}</td><td>${esc(a.title)} · ${esc(a.text || '')}</td></tr>`).join('')}</tbody></table></div>` : `<div class="empty-state"><div><strong>Sem histórico de atividades</strong>Os registos desta colmeia aparecerão aqui.</div></div>`}</section></div>
       <div class="section-row"><button class="button" data-view="hives">← Voltar às colmeias</button><button class="button danger" data-action="delete-hive" data-id="${esc(h.identifier)}">${icon('trash')} Eliminar colmeia</button></div>`;
   }
 
@@ -429,6 +291,7 @@ import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, se
     const s = data.settings, t = s.thresholds || {};
     return `${pageHead('Definições', 'Preferências, ligações e estado do sistema.')}
       <div class="settings-grid"><section class="card settings-card"><h2>Aparência</h2><p>Escolhe um dos dois estilos. A preferência fica guardada neste navegador.</p><div class="theme-choices"><label class="theme-choice"><input type="radio" name="theme" value="light" ${s.theme === 'light' ? 'checked' : ''}><span class="theme-swatch"></span><span><strong>Claro</strong><small>Fundo claro e tons verdes</small></span></label><label class="theme-choice"><input type="radio" name="theme" value="dark" ${s.theme === 'dark' ? 'checked' : ''}><span class="theme-swatch dark"></span><span><strong>Escuro</strong><small>Fundo escuro e tons verdes</small></span></label></div></section>
+      <section class="card settings-card"><h2>Assistente de apicultura</h2><p>Para responder a perguntas fora dos guias locais, liga um serviço de IA através de um servidor seguro.</p><form id="assistant-settings-form" class="form-grid"><div class="field full"><label for="assistant-url">Endereço do serviço</label><input id="assistant-url" type="url" value="${esc(s.assistantUrl || '')}" placeholder="https://o-teu-servidor.pt/api/chat"><small>O servidor deve aceitar pedidos JSON com o histórico da conversa e devolver uma resposta. Tem de permitir CORS para o site.</small></div><div class="field full"><div class="notice"><span class="notice-icon">i</span><div><strong>Privacidade e segurança</strong><p>Ao ligar o serviço, a pergunta e as últimas mensagens do chat são enviadas para esse endereço. Usa apenas um servidor de confiança. A chave da IA deve ficar no servidor; nunca a coloques aqui nem no código do site. Podes apagar o endereço para desligar.</p></div></div></div><div class="field full form-actions"><button class="button primary" type="submit">Guardar ligação</button></div></form><details><summary>Formato esperado do serviço</summary><p class="help-text">A MAIA envia um pedido POST com <code>messages</code> e <code>question</code>. A resposta deve ser JSON com uma propriedade <code>answer</code> em texto. O serviço deve responder em HTTPS e guardar qualquer chave de IA apenas no servidor.</p></details></section>
       <section class="card settings-card"><h2>Fonte de medições</h2><p>URL de uma API que publique JSON com as leituras reais do Arduino/ESP32.</p><form id="sensor-settings-form" class="form-grid"><div class="field full"><label for="sensor-url">URL da API</label><input id="sensor-url" type="url" value="${esc(s.sensorUrl || '')}" placeholder="http://192.168.1.50/api/measurements"><small>A origem tem de permitir pedidos do site (CORS) e devolver os dados no formato indicado abaixo.</small></div><div class="field"><label for="poll-seconds">Intervalo de atualização (segundos)</label><input id="poll-seconds" type="number" min="10" max="3600" step="5" value="${Number(s.pollSeconds) || 30}"></div><div class="field form-actions" style="align-self:end"><button class="button primary" type="submit">Guardar ligação</button></div></form><details><summary>Formato esperado da API</summary><p class="help-text">Cada medição identifica a colmeia pelo identificador criado em Gestão de colmeias. Troca os valores null por leituras recolhidas pelos sensores.</p><pre class="code-block">{
   "measurements": [{
     "hiveId": "COL-01",
@@ -443,9 +306,71 @@ import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, se
 }</pre></details></section>
       <section class="card settings-card"><h2>Câmara ESP32-CAM</h2><p>Indica o endereço de imagem MJPEG disponibilizado pelo firmware da câmara.</p><form id="camera-settings-form" class="form-grid"><div class="field full"><label for="camera-url">URL do stream</label><input id="camera-url" type="url" value="${esc(s.cameraUrl || '')}" placeholder="http://192.168.1.51:81/stream"><small>O caminho depende do modelo e do firmware. O endereço não é presumido.</small></div><div class="field full form-actions"><button class="button primary" type="submit">Guardar câmara</button></div></form></section>
       <section class="card settings-card"><h2>Limites de alerta</h2><p>Os limites ficam desativados até serem definidos pelo apicultor. Não são aplicados valores padrão.</p><form id="threshold-form" class="form-grid"><div class="field"><label for="temp-min">Temperatura mínima (°C)</label><input id="temp-min" type="number" step="0.1" value="${esc(t.tempMin ?? '')}" placeholder="Desativado"></div><div class="field"><label for="temp-max">Temperatura máxima (°C)</label><input id="temp-max" type="number" step="0.1" value="${esc(t.tempMax ?? '')}" placeholder="Desativado"></div><div class="field"><label for="hum-min">Humidade mínima (%)</label><input id="hum-min" type="number" step="0.1" value="${esc(t.humidityMin ?? '')}" placeholder="Desativado"></div><div class="field"><label for="hum-max">Humidade máxima (%)</label><input id="hum-max" type="number" step="0.1" value="${esc(t.humidityMax ?? '')}" placeholder="Desativado"></div><div class="field"><label for="weight-min">Peso mínimo (kg)</label><input id="weight-min" type="number" step="0.1" value="${esc(t.weightMin ?? '')}" placeholder="Desativado"></div><div class="field form-actions" style="align-self:end"><button class="button primary" type="submit">Guardar limites</button></div></form></section>
-      <section class="card settings-card"><h2>Estado do sistema</h2><p>Estado observado por esta aplicação.</p><div class="system-list"><div class="system-item"><span>Sensores</span><strong>${sensorState === 'connected' ? 'A receber dados' : sensorState === 'error' ? 'Sem resposta' : 'Não ligados'}</strong></div><div class="system-item"><span>ESP32-CAM</span><strong>${cameraState === 'connected' ? 'Stream disponível' : s.cameraUrl ? 'URL configurado; ligação pendente' : 'Não configurada'}</strong></div><div class="system-item"><span>Base de dados online</span><strong>Não configurada</strong></div><div class="system-item"><span>Armazenamento atual</span><strong>Neste navegador</strong></div><div class="system-item"><span>Compatibilidade</span><strong>HTML · CSS · JavaScript · GitHub Pages</strong></div></div><p class="help-text" style="margin-top:12px">O GitHub Pages publica ficheiros estáticos. Para sincronizar entre dispositivos será necessário ligar uma API/base de dados externa.</p></section>
+      <section class="card settings-card"><h2>Estado do sistema</h2><p>Estado observado por esta aplicação.</p><div class="system-list"><div class="system-item"><span>Sensores</span><strong>${sensorState === 'connected' ? 'A receber dados' : sensorState === 'error' ? 'Sem resposta' : 'Não ligados'}</strong></div><div class="system-item"><span>ESP32-CAM</span><strong>${cameraState === 'connected' ? 'Stream disponível' : s.cameraUrl ? 'URL configurado; ligação pendente' : 'Não configurada'}</strong></div><div class="system-item"><span>Assistente de IA</span><strong>${s.assistantUrl ? 'URL guardado; ligação por confirmar' : 'Não ligado · base local ativa'}</strong></div><div class="system-item"><span>Base de dados online</span><strong>Não configurada</strong></div><div class="system-item"><span>Biblioteca apícola</span><strong>${knowledgeEntries().length} guias locais</strong></div><div class="system-item"><span>Armazenamento atual</span><strong>Neste navegador</strong></div><div class="system-item"><span>Compatibilidade</span><strong>HTML · CSS · JavaScript · GitHub Pages</strong></div></div><p class="help-text" style="margin-top:12px">O GitHub Pages publica ficheiros estáticos. Para sincronizar entre dispositivos será necessário ligar uma API/base de dados externa.</p></section>
       <section class="card settings-card"><h2>Dados e cópias de segurança</h2><p>Exporta ou importa os registos guardados neste navegador.</p><div style="display:flex;flex-wrap:wrap;gap:9px"><button class="button" data-action="export">${icon('export')} Exportar dados</button><label class="button" for="import-file">Importar cópia<input id="import-file" type="file" accept="application/json" hidden></label><button class="button danger" data-action="clear-local">Apagar dados locais</button></div></section>
-      <section class="card settings-card"><h2>Sobre a MAIA</h2><p>Plataforma Inteligente de Gestão e Monitorização de Apiários.</p><div class="system-list"><div class="system-item"><span>Projeto</span><strong>Apicultura e tecnologia</strong></div><div class="system-item"><span>Versão</span><strong>Protótipo funcional · 1.0</strong></div><div class="system-item"><span>PWA</span><strong>Preparada para evolução futura</strong></div><div class="system-item"><span>Autenticação por email</span><strong>${firebaseAuth ? 'Ativa (Firebase Auth)' : 'Por configurar'}</strong></div></div></section></div>`;
+      <section class="card settings-card"><h2>Sobre a MAIA</h2><p>Plataforma Inteligente de Gestão e Monitorização de Apiários.</p><div class="system-list"><div class="system-item"><span>Projeto</span><strong>Apicultura e tecnologia</strong></div><div class="system-item"><span>Versão</span><strong>Protótipo funcional · 1.0</strong></div><div class="system-item"><span>PWA</span><strong>Preparada para evolução futura</strong></div><div class="system-item"><span>Autenticação por email</span><strong>Não implementada</strong></div></div></section></div>`;
+  }
+
+  function knowledgeEntries() { return Array.isArray(window.MAIA_KNOWLEDGE) ? window.MAIA_KNOWLEDGE : []; }
+  function knowledgeFor(id) { return knowledgeEntries().find(article => article.id === id); }
+  function knowledgeQuestionsFor(article) { return window.MAIA_KNOWLEDGE_QUESTIONS?.[article.id] || article.questions || []; }
+  const KNOWLEDGE_GROUPS = [
+    { name: 'Abelhas e comportamento', ids: ['colonia', 'ciclo', 'enxameacao', 'rainha', 'operarias', 'zangoes', 'comunicacao'] },
+    { name: 'Doenças das abelhas', ids: ['varroose', 'saude', 'higiene', 'loques', 'colonia-sem-rainha', 'padrao-criacao', 'nosemose', 'cria-giz'] },
+    { name: 'Pragas e ameaças', ids: ['pragas', 'velutina', 'aethina', 'traca', 'pesticidas'] },
+    { name: 'Maneio e apiário', ids: ['inspecao', 'estacoes', 'reservas', 'apiario', 'inverno', 'forca-colonia', 'agua-abelhas', 'fluxo-nectar', 'nucleo', 'quadros-favos', 'alimentacao-suplem', 'divisao-colonia', 'uniao-colonias'] },
+    { name: 'Colmeias e equipamento', ids: ['equipamento', 'componentes', 'modelos-colmeia'] },
+    { name: 'Ambiente e polinização', ids: ['polinizacao', 'abelhas-nativas', 'flora'] },
+    { name: 'Produtos apícolas', ids: ['mel', 'produtos', 'mel-higiene', 'colheita-mel', 'recolha-polen', 'cera-apicola', 'propolis'] },
+    { name: 'Sensores e tecnologia', ids: ['sensores'] },
+    { name: 'Gestão e legislação', ids: ['registo', 'transumancia', 'registos'] },
+    { name: 'Segurança no apiário', ids: ['picadas', 'fumigador'] },
+    { name: 'Primeiros passos', ids: ['introducao'] }
+  ];
+  function knowledgeGroupFor(article) {
+    return KNOWLEDGE_GROUPS.find(group => group.ids.includes(article.id))?.name || 'Outros temas';
+  }
+  function knowledgeGroupCounts(articles = knowledgeEntries()) {
+    return KNOWLEDGE_GROUPS.map(group => ({ name: group.name, count: articles.filter(article => group.ids.includes(article.id)).length })).filter(group => group.count);
+  }
+  function renderKnowledgeCard(article) {
+    return `<article class="knowledge-card"><span class="knowledge-category">${esc(knowledgeGroupFor(article))}</span><h2>${esc(article.title)}</h2><p>${esc(article.summary)}</p><button class="button soft small" data-action="open-knowledge-article" data-id="${esc(article.id)}">Ler guia <span aria-hidden="true">→</span></button></article>`;
+  }
+  function renderKnowledgeCards() {
+    const articles = knowledgeEntries();
+    const query = normalizeChatText(knowledgeQuery);
+    const filtered = articles.filter(article => {
+      const group = knowledgeGroupFor(article);
+      const categoryMatch = knowledgeCategory === 'Todas' || group === knowledgeCategory;
+      const searchable = normalizeChatText([article.title, article.summary, article.answer, article.category, group, ...(article.tags || []), ...(article.sections || []).flat(), ...knowledgeQuestionsFor(article)].join(' '));
+      const searchableWords = searchable.split(' ');
+      const queryWords = query.split(' ').filter(Boolean);
+      return categoryMatch && (!query || queryWords.every(word => searchableWords.some(part => chatWordMatches(part, word))));
+    });
+    if (!filtered.length) return `<div class="empty-state"><div><strong>Não encontrei artigos com esses filtros</strong>Tenta outras palavras ou escolhe outra categoria.</div></div>`;
+    if (knowledgeCategory !== 'Todas') return `<div class="knowledge-grid">${filtered.map(renderKnowledgeCard).join('')}</div>`;
+    return knowledgeGroupCounts(filtered).map(group => {
+      const groupArticles = filtered.filter(article => knowledgeGroupFor(article) === group.name);
+      return `<section class="knowledge-group"><header class="knowledge-group-header"><h2>${esc(group.name)}</h2><span>${groupArticles.length} ${groupArticles.length === 1 ? 'guia' : 'guias'}</span></header><div class="knowledge-grid">${groupArticles.map(renderKnowledgeCard).join('')}</div></section>`;
+    }).join('');
+  }
+  function renderKnowledge() {
+    const categories = [{ name: 'Todas', count: knowledgeEntries().length }, ...knowledgeGroupCounts()];
+    return `${pageHead('Biblioteca apícola', 'Guias separados por doenças, pragas, maneio, produtos e outros temas.', `<span class="knowledge-count">${knowledgeEntries().length} guias locais</span>`)}
+      <div class="knowledge-intro"><strong>Consulta rápida para o trabalho no apiário</strong><p>Pesquisa por tema ou usa o assistente MAIA. Os artigos resumem fontes técnicas e oficiais; confirma sempre recomendações locais atualizadas.</p></div>
+      <label class="knowledge-search" for="knowledge-search"><span aria-hidden="true">⌕</span><input id="knowledge-search" type="search" value="${esc(knowledgeQuery)}" placeholder="Pesquisar: varroose, enxameação, mel…" autocomplete="off"><span class="sr-only">Pesquisar na biblioteca apícola</span></label>
+      <div class="knowledge-filters" role="group" aria-label="Filtrar artigos por categoria">${categories.map(category => `<button type="button" class="knowledge-filter ${knowledgeCategory === category.name ? 'active' : ''}" data-knowledge-category="${esc(category.name)}">${esc(category.name)}<span class="knowledge-filter-count">${category.count}</span></button>`).join('')}</div>
+      <div id="knowledge-results" aria-live="polite">${renderKnowledgeCards()}</div>
+      <p class="knowledge-local-note">A biblioteca fica incluída no site e funciona sem ligação à internet. As referências oficiais abrem em novas páginas quando houver ligação.</p>`;
+  }
+  function renderKnowledgeArticle() {
+    const article = knowledgeFor(selectedArticleId);
+    if (!article) { view = 'knowledge'; return renderKnowledge(); }
+    const sections = article.sections.map(([heading, text]) => `<section class="knowledge-section"><h2>${esc(heading)}</h2><p>${esc(text)}</p></section>`).join('');
+    const questionButtons = knowledgeQuestionsFor(article).map(question => `<button type="button" class="knowledge-question" data-action="ask-knowledge-question" data-question="${esc(question)}">${esc(question)}<span aria-hidden="true">↗</span></button>`).join('');
+    const refs = article.references.map(ref => `<a href="${esc(ref.url)}" target="_blank" rel="noopener noreferrer">${esc(ref.label)} <span aria-hidden="true">↗</span></a>`).join('');
+    return `${pageHead(article.title, `${knowledgeGroupFor(article)} · Guia de consulta`, `<button class="button" data-action="back-to-knowledge">← Voltar à biblioteca</button>`)}
+      <article class="knowledge-article"><p class="knowledge-lead">${esc(article.summary)}</p>${sections}<aside class="knowledge-advice"><strong>Nota MAIA</strong><p>Este guia é informativo. Para diagnóstico, tratamentos, segurança ou obrigações legais, confirma as fontes oficiais e pede ajuda a um apicultor experiente ou técnico.</p></aside><section class="knowledge-prompts"><h2>Perguntas que podes fazer à MAIA</h2><p>Escolhe uma pergunta para a assistente procurar a resposta neste tema.</p><div>${questionButtons}</div></section><section class="knowledge-references"><h2>Fontes para aprofundar</h2><div>${refs}</div></section></article>`;
   }
 
   function renderPage() {
@@ -456,6 +381,8 @@ import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, se
       case 'monitoring': return renderMonitoring();
       case 'activities': return renderActivities();
       case 'camera': return renderCamera();
+      case 'knowledge': return renderKnowledge();
+      case 'knowledge-article': return renderKnowledgeArticle();
       case 'settings': return renderSettings();
       default: return renderHome();
     }
@@ -463,112 +390,11 @@ import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, se
   function render() {
     renderTopbar();
     const app = document.querySelector('#app');
-    if (!['home', 'auth'].includes(view) && !currentUser) view = 'auth';
-    app.innerHTML = view === 'home' ? renderHome() : view === 'auth' ? renderAuthPage() : panelShell(renderPage());
-    const chatRoot = document.querySelector('#chat-root');
-    if (chatRoot) chatRoot.innerHTML = renderMaiaChat();
+    app.innerHTML = view === 'home' ? renderHome() : panelShell(renderPage());
     bindPageEvents();
     bindCameraStream();
     setTheme(data.settings.theme);
-    if (view === 'dashboard' && !ipmaState.places && !ipmaState.loadingPlaces && !ipmaState.error) loadIpmaPlaces();
-    else if (view === 'dashboard' && ipmaState.places && selectedIpmaLocalityId() && ipmaState.forecastFor !== selectedIpmaLocalityId() && !ipmaState.loadingForecast && !ipmaState.error) loadIpmaForecast(selectedIpmaLocalityId());
-  }
-
-  function renderMaiaChat() {
-    const suggestions = chatMessages.length === 1
-      ? ['Como vejo as temperaturas?', 'Como ligo os sensores?', 'Como vejo o clima?', 'Como crio uma tarefa?']
-      : (chatMessages.at(-1)?.quickReplies || []);
-    const quickReplies = suggestions.length ? `<div class="maia-chat-suggestions"><span>${chatMessages.length === 1 ? 'Escolhe um tema ou escreve a tua pergunta' : 'Também podes perguntar'}</span>${suggestions.map(question => `<button type="button" data-action="chat-suggestion" data-question="${esc(question)}">${esc(question)}</button>`).join('')}</div>` : '';
-    const messages = chatMessages.map(message => `<div class="maia-chat-message ${message.role === 'user' ? 'user' : 'assistant'}"><span>${message.role === 'user' ? 'Tu' : 'MAIA'}</span><p>${esc(message.text)}</p>${message.page ? `<button type="button" class="maia-chat-page-button" data-action="chat-open-page" data-page="${esc(message.page)}">${esc(message.pageLabel || 'Abrir no painel')} ${icon('arrow')}</button>` : ''}</div>`).join('');
-    return `<div class="maia-chat-widget">${chatOpen ? `<section class="maia-chat-panel" role="dialog" aria-modal="false" aria-labelledby="maia-chat-title"><header class="maia-chat-header"><div class="maia-chat-avatar">${icon('bee')}</div><div><strong id="maia-chat-title">Assistente MAIA</strong><small>Ajuda prática para o teu apiário</small></div><button type="button" class="maia-chat-close" data-action="close-chat" aria-label="Fechar assistente">×</button></header><div class="maia-chat-feed" id="maia-chat-feed" aria-live="polite">${messages}${quickReplies}</div><form id="maia-chat-form" class="maia-chat-form"><label class="sr-only" for="maia-chat-input">Escreve a tua pergunta</label><input id="maia-chat-input" name="question" maxlength="300" autocomplete="off" placeholder="Ex.: qual foi a última temperatura?" required><button type="submit" aria-label="Enviar pergunta">${icon('arrow')}</button></form><p class="maia-chat-note">Ajuda automática da MAIA · sem API paga</p></section>` : ''}<button type="button" class="maia-chat-launcher" data-action="toggle-chat" aria-controls="maia-chat-panel" aria-expanded="${chatOpen}">${icon('chat')}<span>${chatOpen ? 'Fechar ajuda' : 'Ajuda MAIA'}</span></button></div>`;
-  }
-  function chatReply(text, page = '', pageLabel = '', quickReplies = []) {
-    return { text, page, pageLabel, quickReplies };
-  }
-  function answerLatestMeasurement() {
-    const records = sortedMeasurements(data.measurements.filter(record => !selectedHive || record.hiveId === selectedHive));
-    const latest = records.at(-1);
-    if (!latest) return chatReply(`Ainda não há leituras reais${selectedHive ? ` para a colmeia ${hiveLabel(selectedHive)}` : ''}. Quando a API dos sensores enviar medições, elas aparecem aqui e na página Monitorização.`, 'monitoring', 'Abrir monitorização', ['Como ligo os sensores?', 'O que medem os DHT11 e o DHT22?']);
-    const values = sensorValues(latest), lines = [];
-    const outside = average(values.t11);
-    if (outside != null) lines.push(`Exterior (média dos DHT11): ${num(outside)} °C`);
-    if (values.t22 != null) lines.push(`Interior (DHT22): ${num(values.t22)} °C`);
-    if (average(values.hAll) != null) lines.push(`Humidade média: ${num(average(values.hAll))} %`);
-    if (values.weight != null) lines.push(`Peso: ${num(values.weight)} kg`);
-    if (!lines.length) return chatReply(`Encontrei a última medição de ${hiveLabel(latest.hiveId)}, mas não tem valores numéricos de temperatura, humidade ou peso.`, 'monitoring', 'Abrir monitorização');
-    const when = latest.measuredAt ? fmtDateTime(latest.measuredAt) : 'data não indicada';
-    return chatReply(`Última leitura${selectedHive ? ` de ${hiveLabel(latest.hiveId)}` : ` (${hiveLabel(latest.hiveId)})`} · ${when}\n${lines.join('\n')}\n\nEstes valores são os que a fonte configurada enviou para a MAIA.`, 'monitoring', 'Ver histórico de medições', ['Como configuro os sensores?', 'O que significam estas temperaturas?']);
-  }
-  function answerIpmaChat() {
-    const placeId = selectedIpmaLocalityId();
-    const place = ipmaState.places?.find(item => String(item.globalIdLocal) === placeId);
-    if (ipmaState.loadingPlaces || ipmaState.loadingForecast) return chatReply('Estou a carregar a previsão do IPMA. Espera um momento e pergunta outra vez, ou consulta o cartão do clima no Painel principal.', 'dashboard', 'Abrir painel principal');
-    if (ipmaState.error) return chatReply('Não consegui obter agora os dados do IPMA. Confirma a ligação à Internet e tenta novamente no botão de atualizar do cartão do clima.', 'dashboard', 'Tentar no painel', ['Como escolho a localidade?']);
-    if (place && ipmaState.forecastFor === placeId && ipmaState.forecast?.length) {
-      const days = ipmaState.forecast.slice(0, 5).map(item => {
-        const date = fmtDate(item.forecastDate, { weekday: 'short', day: '2-digit', month: 'short' });
-        const weather = ipmaState.weatherTypes.get(String(item.idWeatherType)) || 'Previsão diária';
-        const rain = item.precipitaProb ?? item.probPrecipita;
-        const temperatures = `${item.tMin == null ? '—' : num(item.tMin, 0)}°/${item.tMax == null ? '—' : num(item.tMax, 0)}°`;
-        return `${date}: ${weather}, ${temperatures}${rain == null ? '' : `, chuva ${num(rain, 0)}%`}`;
-      });
-      return chatReply(`Previsão do IPMA para ${place.local}:\n${days.join('\n')}\n\nA API aberta mostra até 5 dias. No cartão do Painel principal tens o link oficial para consultar 10 dias.`, 'dashboard', 'Abrir painel principal', ['Como escolho outra localidade?', 'Ver última leitura']);
-    }
-    return chatReply('Para consultar o clima, abre o Painel principal e escolhe a localidade mais próxima do apiário no cartão do IPMA. A previsão diária da API aberta mostra até 5 dias; o cartão tem um link para a previsão oficial de 10 dias.', 'dashboard', 'Escolher localidade no painel', ['Ver última leitura']);
-  }
-  function answerMaiaChat(question) {
-    const q = String(question || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’']/g, ' ');
-    if (/^(ola|oi|bom dia|boa tarde|boa noite|obrigad\w*)\b/.test(q)) return chatReply('Olá! Posso explicar as funções do site e mostrar os dados que já chegaram dos sensores. Escolhe um tema abaixo ou escreve a tua pergunta.', '', '', ['Ver última leitura', 'Como crio uma colmeia?', 'Como vejo o clima?', 'Como ligo os sensores?']);
-    if (/chatgpt|inteligencia artificial|\bia\b/.test(q)) return chatReply('Este é um assistente de ajuda da MAIA com respostas preparadas e dados do teu painel. Não é o ChatGPT generativo; as perguntas ficam neste navegador e não são enviadas para uma API paga.', '', '', ['O que sabes fazer?', 'Ver última leitura', 'Ajuda com sensores']);
-    if (/quant[ao]s?.{0,18}(colmeia|apiario)|numero de colmeias|lista de colmeias/.test(q)) {
-      const labels = data.hives.slice(0, 6).map(hive => hive.identifier).filter(Boolean);
-      const rest = Math.max(0, data.hives.length - labels.length);
-      const summary = data.hives.length ? `Tens ${data.hives.length} colmeia${data.hives.length === 1 ? '' : 's'} registada${data.hives.length === 1 ? '' : 's'}${labels.length ? `: ${labels.join(', ')}${rest ? ` e mais ${rest}` : ''}` : ''}.` : 'Ainda não tens colmeias registadas nesta conta e neste navegador.';
-      return chatReply(`${summary} Podes ver, abrir ou adicionar colmeias na página Colmeias.`, 'hives', data.hives.length ? 'Abrir colmeias' : 'Adicionar a primeira colmeia', ['Como adiciono uma colmeia?']);
-    }
-    if (/quant[ao]s?.{0,20}(medic\w*|leit\w*)|numero de medic\w*|numero de leit\w*/.test(q)) {
-      const count = data.measurements.length;
-      return chatReply(`Há ${count} ${count === 1 ? 'medição guardada' : 'medições guardadas'} neste navegador.`, 'monitoring', 'Abrir monitorização', ['Ver última leitura', 'Como ligo os sensores?']);
-    }
-    if (/(ultima|mais recente|atual|agora|qual e|quanto).{0,35}(medic\w*|leit\w*|temperatur\w*|humidad\w*|peso)|(medic\w*|leit\w*|temperatur\w*|humidad\w*|peso).{0,35}(agora|atual|ultima|mais recente)/.test(q)) return answerLatestMeasurement();
-    if (/(temperatur\w*|humidad\w*|peso|medic\w*|leit\w*)/.test(q) && !/(como|onde|o que|explica|diferenca|sensor|dht|exterior|interior)/.test(q)) return answerLatestMeasurement();
-    if (/dht11|dht22|sensor|temperatur|exterior|interior/.test(q) && /(dht|sensor|exterior|interior|como vejo|como consultar|o que mostra|significa)/.test(q)) {
-      return chatReply('Na ficha de cada colmeia, a temperatura exterior é a média das leituras dos dois DHT11; a temperatura interior vem do DHT22. A humidade é calculada com as leituras disponíveis. Para ver os valores, abre uma colmeia ou Monitorização. Se aparecer “Sem dados”, a API ainda não enviou uma leitura válida.', 'monitoring', 'Abrir monitorização', ['Ver última leitura', 'Como ligo os sensores?']);
-    }
-    if (/sensor|arduino|esp32|\bapi\b|ligar|ligo|ligacao|fonte de medicao|configurar os dados/.test(q)) return chatReply('Para receber medições: 1) regista as colmeias e usa o mesmo identificador na API; 2) em Definições → Fonte de medições, cola o URL; 3) guarda. A API tem de permitir pedidos do site (CORS) e devolver JSON com `measurements`, `hiveId`, `measuredAt`, `dht11_1`, `dht11_2`, `dht22` e `weightKg`. Depois, usa “Sincronizar” na Monitorização. Se quiseres, posso explicar o formato esperado.', 'settings', 'Abrir definições', ['O que é CORS?', 'Ver última leitura']);
-    if (/cors/.test(q)) return chatReply('CORS é uma regra do servidor da API. O servidor tem de autorizar pedidos vindos de `rui343.github.io`; se não autorizar, o navegador bloqueia a ligação mesmo que o URL abra noutra página. A MAIA não consegue alterar essa regra por ti: é configurada no servidor do Arduino/ESP32 ou da API.', 'settings', 'Ver configuração da fonte');
-    if (/previsa|ipma|clima|tempo|meteorolog/.test(q)) return answerIpmaChat();
-    if (/colmeia|apiario|adicionar colmeia|criar colmeia|registar colmeia/.test(q)) return chatReply('Para adicionar: abre Colmeias → Adicionar colmeia; escreve um identificador único (por exemplo, COL-01) e o nome ou tipo; se quiseres, acrescenta localização, data e notas; no fim, guarda. Usa esse mesmo identificador nas medições da API.', 'hives', 'Abrir colmeias', ['Como altero uma colmeia?', 'Ver última leitura']);
-    if (/conta|regist|utilizador|login|entrar|palavra[ -]passe|senha|e[- ]?mail/.test(q)) return chatReply('Para criar conta, clica em “Entrar no painel” → “Criar conta”, escreve o email e uma palavra-passe com pelo menos 8 caracteres e confirma o email recebido. Se a mensagem não aparecer, verifica Spam. Para uma conta existente, inicia sessão; se não te lembras da palavra-passe, usa “Recuperar palavra-passe”.', 'auth', 'Ir para a entrada', ['Não recebi o email', 'Esqueci a palavra-passe']);
-    if (/nao recebi|email de confirmacao|confirmar email|mensagem de confirmacao/.test(q)) return chatReply('Verifica as pastas Spam e Lixo. Na página de entrada, tenta iniciar sessão com esse email: se ainda não estiver confirmado, a MAIA pede uma nova confirmação. Confirma também que escreveste o email corretamente.', 'auth', 'Abrir entrada');
-    if (/esqueci|recuperar|repor|mudar palavra|redefinir/.test(q)) return chatReply('Na página de entrada, escreve o teu email e escolhe “Recuperar palavra-passe”. O Firebase envia uma mensagem com os passos seguintes; verifica também Spam.', 'auth', 'Abrir entrada');
-    if (/tema|claro|escuro|contraste|cor/.test(q)) return chatReply(`O tema atual é ${data.settings.theme === 'dark' ? 'escuro' : 'claro'}. Usa o botão do sol ou da lua no topo para alternar. A escolha fica guardada neste navegador e deve manter-se depois de atualizares a página.`, 'dashboard', 'Voltar ao painel');
-    if (/taref/.test(q) && /(quant|pendente|aberta|atrasad|concluid)/.test(q)) {
-      const pending = data.tasks.filter(task => !task.done).length;
-      const completed = data.tasks.length - pending;
-      const overdue = data.tasks.filter(task => !task.done && task.dueDate && task.dueDate < today()).length;
-      const summary = /concluid/.test(q) ? `Tens ${completed} tarefa${completed === 1 ? '' : 's'} concluída${completed === 1 ? '' : 's'}.` : `Tens ${pending} tarefa${pending === 1 ? '' : 's'} por concluir${overdue ? `, das quais ${overdue} já passaram da data` : ''}.`;
-      return chatReply(summary, 'activities', 'Abrir tarefas', ['Como crio uma tarefa?', 'Quantas visitas registei?']);
-    }
-    if (/visita/.test(q) && /(quant|regist|hist[oó]rico)/.test(q)) return chatReply(`Tens ${data.visits.length} visita${data.visits.length === 1 ? '' : 's'} registada${data.visits.length === 1 ? '' : 's'}.`, 'activities', 'Ver visitas');
-    if (/visita|tarefa|atividade|calendario|trabalho/.test(q)) return chatReply('Em Visitas e tarefas, escolhe “Nova visita” para guardar uma visita ou “Nova tarefa” para registar algo a fazer. Podes associar cada registo a uma colmeia; depois, marca a tarefa como concluída quando terminares.', 'activities', 'Abrir visitas e tarefas', ['Como adiciono uma colmeia?', 'Ver alertas']);
-    if (/alerta|limite|temperatura minima|temperatura maxima/.test(q)) return chatReply('Os alertas só aparecem depois de definires limites em Definições → Limites de alerta e de receberes medições reais. Podes definir limites de temperatura, humidade e peso; a MAIA compara as leituras com os valores que escolheres.', 'settings', 'Definir limites');
-    if (/camara|imagem|foto|fotografia|esp32 cam/.test(q)) return chatReply('Em Câmara e imagens podes introduzir o endereço do stream da câmara e guardar fotografias associadas a uma colmeia. O endereço tem de estar acessível no navegador; a MAIA não cria nem configura o firmware da câmara.', 'camera', 'Abrir câmara e imagens');
-    if (/backup|copia de seguranca|export|import|perdi os dados|dados desapareceram/.test(q)) return chatReply('Os registos ficam guardados neste navegador e não sincronizam automaticamente entre dispositivos. Para guardar uma cópia, abre Definições → Dados e cópias de segurança → Exportar dados. Para recuperar, usa “Importar cópia” no mesmo local.', 'settings', 'Abrir cópias de segurança');
-    if (/github|publicar|repositorio|site|atualizar pagina/.test(q)) return chatReply('O site é publicado pelo GitHub Pages. Depois de carregares os ficheiros para a branch `main` e confirmares “Commit changes”, abre Actions e espera que “pages build and deployment” fique verde. Depois atualiza o site com Ctrl + F5.', 'dashboard', 'Abrir painel principal');
-    if (/o que sabes|o que podes|ajuda|opcoes|menu/.test(q)) return chatReply('Posso ajudar com colmeias, temperaturas e sensores, previsão IPMA, contas, visitas e tarefas, alertas, fotografias, tema claro/escuro, cópias de segurança e publicação do site. Escolhe um tema abaixo.', '', '', ['Ver última leitura', 'Como ligo os sensores?', 'Como vejo o clima?', 'Como crio uma tarefa?']);
-    return chatReply('Ainda não encontrei uma resposta certa para essa pergunta. Posso ajudar com colmeias, sensores, temperaturas, clima do IPMA, contas, tarefas, alertas ou cópias de segurança. Experimenta escolher um tema abaixo ou escreve a pergunta de outra forma.', '', '', ['Ver última leitura', 'Como adiciono uma colmeia?', 'Como vejo o clima?', 'Ajuda com a conta']);
-  }
-  function sendMaiaChatMessage(question) {
-    const cleanQuestion = String(question || '').trim().slice(0, 300);
-    if (!cleanQuestion) return;
-    const reply = answerMaiaChat(cleanQuestion);
-    chatMessages.push({ role: 'user', text: cleanQuestion }, { role: 'assistant', ...reply });
-    if (chatMessages.length > 25) chatMessages.splice(1, chatMessages.length - 25);
-    render();
-    const feed = document.querySelector('#maia-chat-feed');
-    if (feed) feed.scrollTop = feed.scrollHeight;
-    document.querySelector('#maia-chat-input')?.focus();
+    updateChatDisclosure();
   }
 
   function openModal(title, subtitle, body) {
@@ -643,7 +469,6 @@ import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, se
   }
   function startPolling() {
     clearInterval(pollTimer);
-    if (!currentUser) { pollTimer = null; sensorState = 'unconfigured'; return; }
     if (data.settings.sensorUrl) {
       syncMeasurements(true);
       pollTimer = setInterval(() => syncMeasurements(true), Math.max(10, Number(data.settings.pollSeconds) || 30) * 1000);
@@ -672,94 +497,24 @@ import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, se
     document.querySelectorAll('[data-view]').forEach(el => el.addEventListener('click', event => {
       event.preventDefault();
       const targetView = el.dataset.view;
-      if (!['home', 'auth'].includes(targetView) && !currentUser) {
-        view = 'auth'; authMode = 'signin'; authMessage = ''; authMessageKind = 'info'; render(); return;
-      }
-      if (targetView === 'auth') { view = 'auth'; authMode = 'signin'; authMessage = ''; authMessageKind = 'info'; render(); return; }
       if (targetView === 'hive-detail') { selectedHive = el.dataset.id; view = 'hive-detail'; }
       else { view = targetView; if (view === 'hives') selectedHive = null; }
       render(); window.scrollTo({ top: 0, behavior: 'smooth' });
     }));
-    document.querySelector('#auth-form')?.addEventListener('submit', async event => {
-      event.preventDefault();
-      if (!firebaseAuth || authBusy) return;
-      const email = document.querySelector('#auth-email').value.trim();
-      const password = document.querySelector('#auth-password').value;
-      const creating = authMode === 'signup';
-      if (creating && password !== document.querySelector('#auth-password-confirm').value) {
-        authMessage = 'As palavras-passe não coincidem.'; authMessageKind = 'error'; render(); return;
-      }
-      authBusy = true; authMessage = ''; authMessageKind = 'info'; render();
-      try {
-        if (creating) {
-          const credential = await createUserWithEmailAndPassword(firebaseAuth, email, password);
-          await sendEmailVerification(credential.user, { url: `${window.location.origin}${window.location.pathname}` });
-          await signOut(firebaseAuth);
-          authMessage = 'Conta criada. Confirma o email que te enviámos e depois inicia sessão.';
-          authMessageKind = 'success';
-        } else {
-          const credential = await signInWithEmailAndPassword(firebaseAuth, email, password);
-          if (!credential.user.emailVerified) {
-            await sendEmailVerification(credential.user, { url: `${window.location.origin}${window.location.pathname}` });
-            await signOut(firebaseAuth);
-            authMessage = 'Confirma o teu email antes de entrar. Enviámos outra mensagem de confirmação.';
-            authMessageKind = 'success';
-          } else {
-            currentUser = { id: credential.user.uid, email: credential.user.email };
-            loadUserData(currentUser.id); view = 'dashboard'; startPolling();
-          }
-        }
-      } catch (error) {
-        const code = String(error?.code || '');
-        authMessage = code === 'auth/email-already-in-use' ? 'Este email já tem conta. Inicia sessão.'
-          : code === 'auth/invalid-credential' || code === 'auth/user-not-found' || code === 'auth/wrong-password' ? 'Email ou palavra-passe incorretos.'
-          : code === 'auth/weak-password' ? 'Escolhe uma palavra-passe mais forte, com pelo menos 8 caracteres.'
-          : code === 'auth/invalid-email' ? 'Escreve um endereço de email válido.'
-          : code === 'auth/network-request-failed' ? 'Sem ligação ao serviço. Verifica a Internet e tenta novamente.'
-          : 'Não foi possível concluir o pedido. Confirma os dados e tenta novamente.';
-        authMessageKind = 'error';
-      } finally {
-        authBusy = false;
-        if (view === 'auth') render();
-      }
-    });
     document.querySelectorAll('[data-action]').forEach(el => el.addEventListener('click', async event => {
       event.preventDefault();
       const action = el.dataset.action, id = el.dataset.id;
-      if (action === 'toggle-chat') { chatOpen = !chatOpen; render(); if (chatOpen) document.querySelector('#maia-chat-input')?.focus(); }
-      if (action === 'close-chat') { chatOpen = false; render(); }
-      if (action === 'chat-suggestion') sendMaiaChatMessage(el.dataset.question);
-      if (action === 'chat-open-page') {
-        const target = el.dataset.page;
-        if (target === 'auth') { view = 'auth'; authMode = 'signin'; authMessage = ''; authMessageKind = 'info'; }
-        else if (!currentUser) { view = 'auth'; authMode = 'signin'; authMessage = ''; authMessageKind = 'info'; }
-        else if (['dashboard', 'hives', 'monitoring', 'activities', 'camera', 'settings'].includes(target)) { view = target; if (target === 'hives') selectedHive = null; }
-        chatOpen = true; render(); document.querySelector('#maia-chat-input')?.focus(); window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
       if (action === 'menu') document.querySelector('#top-nav')?.classList.toggle('open');
-      if (action === 'open-auth') {
-        if (currentUser) view = 'dashboard';
-        else { view = 'auth'; authMode = 'signin'; authMessage = ''; authMessageKind = 'info'; }
-        render(); window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-      if (action === 'toggle-auth') { authMode = authMode === 'signup' ? 'signin' : 'signup'; authMessage = ''; authMessageKind = 'info'; render(); }
-      if (action === 'sign-out' && firebaseAuth) {
-        try { await signOut(firebaseAuth); }
-        catch { notify('Não foi possível terminar a sessão. Tenta novamente.'); }
-      }
-      if (action === 'reset-password' && firebaseAuth) {
-        const email = document.querySelector('#auth-email')?.value.trim();
-        if (!email) { authMessage = 'Escreve primeiro o teu email.'; authMessageKind = 'error'; render(); return; }
-        try {
-          await sendPasswordResetEmail(firebaseAuth, email, { url: `${window.location.origin}${window.location.pathname}` });
-          authMessage = 'Se existir uma conta para esse email, receberás uma mensagem para mudar a palavra-passe.'; authMessageKind = 'success'; render();
-        } catch { authMessage = 'Não foi possível enviar a mensagem. Confirma o email e tenta novamente.'; authMessageKind = 'error'; render(); }
-      }
-      if (action === 'theme-toggle') { setTheme(data.settings.theme === 'light' ? 'dark' : 'light'); render(); }
-      if (action === 'ipma-refresh') { ipmaState.forecastFor = null; await loadIpmaForecast(selectedIpmaLocalityId(), true); }
-      if (action === 'ipma-places') { ipmaState.error = ''; ipmaState.places = null; await loadIpmaPlaces(); }
+      if (action === 'theme-toggle') { setTheme(data.settings.theme === 'light' ? 'dark' : 'light'); renderTopbar(); }
       if (action === 'add-hive') hiveForm();
       if (action === 'hive-detail') { selectedHive = id; view = 'hive-detail'; render(); }
+      if (action === 'back-to-knowledge') { view = 'knowledge'; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+      if (action === 'ask-knowledge-question') {
+        const panel = document.querySelector('#chat-panel');
+        panel.hidden = false;
+        document.querySelector('#chat-launcher').setAttribute('aria-expanded', 'true');
+        sendChat(el.dataset.question);
+      }
       if (action === 'edit-hive') hiveForm(hiveFor(id));
       if (action === 'delete-hive' && confirm(`Eliminar a colmeia ${id}? Os registos associados não serão apagados.`)) { data.hives = data.hives.filter(h => h.identifier !== id); persist(); view = 'hives'; render(); notify('Colmeia eliminada.'); }
       if (action === 'close-modal') closeModal();
@@ -769,22 +524,24 @@ import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, se
       if (action === 'delete-visit' && confirm('Eliminar este registo de visita?')) { data.visits = data.visits.filter(v => v.id !== id); persist(); render(); notify('Visita eliminada.'); }
       if (action === 'delete-photo' && confirm('Eliminar esta fotografia guardada?')) { data.photos = data.photos.filter(p => p.id !== id); persist(); render(); notify('Fotografia eliminada.'); }
       if (action === 'export') exportData();
-      if (action === 'clear-local' && confirm('Apagar os dados deste apiário guardados neste navegador?')) { Object.values(KEYS).forEach(k => localStorage.removeItem(userStorageKey(k))); location.reload(); }
+      if (action === 'clear-local' && confirm('Apagar colmeias, tarefas, visitas, medições, fotografias e definições guardadas neste navegador?')) { Object.values(KEYS).forEach(k => localStorage.removeItem(k)); location.reload(); }
     }));
 
     document.querySelector('#monitor-hive')?.addEventListener('change', event => { selectedHive = event.target.value || null; render(); });
-    document.querySelector('#ipma-location')?.addEventListener('change', async event => {
-      data.settings.ipmaLocalityId = event.target.value;
-      data.settings.ipmaLocalityName = event.target.selectedOptions[0]?.textContent || '';
-      ipmaState.forecast = null; ipmaState.forecastFor = null; ipmaState.error = '';
-      persist(); render();
-      if (data.settings.ipmaLocalityId) await loadIpmaForecast(data.settings.ipmaLocalityId);
+    document.querySelector('#knowledge-search')?.addEventListener('input', event => {
+      knowledgeQuery = event.target.value;
+      const results = document.querySelector('#knowledge-results');
+      if (results) results.innerHTML = renderKnowledgeCards();
+      bindKnowledgeCardEvents();
     });
-    document.querySelector('#maia-chat-form')?.addEventListener('submit', event => {
-      event.preventDefault();
-      const input = document.querySelector('#maia-chat-input');
-      sendMaiaChatMessage(input?.value);
-    });
+    document.querySelectorAll('[data-knowledge-category]').forEach(button => button.addEventListener('click', () => {
+      knowledgeCategory = button.dataset.knowledgeCategory;
+      document.querySelectorAll('[data-knowledge-category]').forEach(item => item.classList.toggle('active', item.dataset.knowledgeCategory === knowledgeCategory));
+      const results = document.querySelector('#knowledge-results');
+      if (results) results.innerHTML = renderKnowledgeCards();
+      bindKnowledgeCardEvents();
+    }));
+    bindKnowledgeCardEvents();
     document.querySelector('#visit-form')?.addEventListener('submit', event => {
       event.preventDefault(); data.visits.push({ id: uid(), hiveId: document.querySelector('#visit-hive').value, date: document.querySelector('#visit-date').value, type: document.querySelector('#visit-type').value, notes: document.querySelector('#visit-notes').value.trim() });
       persist(); render(); notify('Visita guardada.');
@@ -795,6 +552,20 @@ import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, se
     });
     document.querySelector('#sensor-settings-form')?.addEventListener('submit', event => {
       event.preventDefault(); data.settings.sensorUrl = document.querySelector('#sensor-url').value.trim(); data.settings.pollSeconds = Math.max(10, Math.min(3600, Number(document.querySelector('#poll-seconds').value) || 30)); persist(); startPolling(); render(); notify('Fonte de medições guardada.');
+    });
+    document.querySelector('#assistant-settings-form')?.addEventListener('submit', event => {
+      event.preventDefault();
+      const endpoint = document.querySelector('#assistant-url').value.trim();
+      if (endpoint) {
+        let parsed;
+        try { parsed = new URL(endpoint); } catch { notify('Indica um endereço válido.'); return; }
+        const localHost = ['localhost', '127.0.0.1', '::1'].includes(parsed.hostname);
+        if (parsed.protocol !== 'https:' && !localHost) { notify('Para proteger as mensagens, o serviço tem de usar HTTPS.'); return; }
+      }
+      data.settings.assistantUrl = endpoint;
+      chatHistory = [];
+      persist(); render();
+      notify(data.settings.assistantUrl ? 'Endereço do assistente guardado.' : 'Assistente externo desligado; biblioteca local ativa.');
     });
     document.querySelector('#camera-settings-form')?.addEventListener('submit', event => {
       event.preventDefault(); data.settings.cameraUrl = document.querySelector('#camera-url').value.trim(); persist(); cameraState = data.settings.cameraUrl ? 'connecting' : 'unconfigured'; render(); notify('Endereço da câmara guardado.');
@@ -827,33 +598,326 @@ import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, se
     });
   }
 
+  function bindKnowledgeCardEvents() {
+    document.querySelectorAll('[data-action="open-knowledge-article"]').forEach(button => button.addEventListener('click', () => {
+      selectedArticleId = button.dataset.id; view = 'knowledge-article'; render(); window.scrollTo({ top: 0, behavior: 'smooth' });
+    }));
+  }
+
   function exportData() {
     const payload = { version: 1, exportedAt: new Date().toISOString(), hives: data.hives, visits: data.visits, tasks: data.tasks, measurements: data.measurements, photos: data.photos, settings: data.settings };
     const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
     const a = document.createElement('a'); a.href = url; a.download = `maia-copia-${today()}.json`; a.click(); URL.revokeObjectURL(url); notify('Cópia de segurança exportada.');
   }
 
-  function initAuth() {
-    if (!firebaseAuth) return;
-    onAuthStateChanged(firebaseAuth, user => {
-      if (user && !user.emailVerified) return;
-      if (!user) {
-        if (currentUser) {
-          currentUser = null; clearInterval(pollTimer); pollTimer = null; resetData(); view = 'home'; render();
-        }
-        return;
-      }
-      if (user.uid !== currentUser?.id) {
-        currentUser = { id: user.uid, email: user.email };
-        loadUserData(currentUser.id);
-        if (view === 'auth') view = 'dashboard';
-        startPolling(); render();
-      }
-    });
+  // Assistente local: responde com informação do projeto e tópicos comuns de apicultura.
+  // As respostas são mantidas dentro do navegador e não usam medições inventadas.
+  function normalizeChatText(text) {
+    return String(text).toLocaleLowerCase('pt-PT').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim().replace(/\babelas?\b/g, word => word === 'abela' ? 'abelha' : 'abelhas');
   }
+  function measurementSummaryForChat(records) {
+    return [...records].sort((a, b) => new Date(b.measuredAt) - new Date(a.measuredAt)).slice(0, 4).map(record => {
+      const value = sensorValues(record);
+      const pair = sensor => {
+        if (!sensor || (sensor.temperature == null && sensor.humidity == null)) return null;
+        return `T ${sensor.temperature == null ? '—' : `${num(sensor.temperature)} °C`}, H ${sensor.humidity == null ? '—' : `${num(sensor.humidity)} %`}`;
+      };
+      const parts = [];
+      const d1 = pair(record.dht11_1), d2 = pair(record.dht11_2), d22 = pair(record.dht22);
+      if (d1) parts.push(`DHT11 1: ${d1}`);
+      if (d2) parts.push(`DHT11 2: ${d2}`);
+      if (value.t11.length || value.h11.length) parts.push(`Média DHT11: ${value.t11.length ? `${num(average(value.t11))} °C` : '—'}, ${value.h11.length ? `${num(average(value.h11))} %` : '—'}`);
+      if (d22) parts.push(`DHT22: ${d22}`);
+      if (value.weight != null) parts.push(`Peso: ${num(value.weight)} kg`);
+      return `${hiveLabel(record.hiveId)} · ${fmtDateTime(record.measuredAt)} — ${parts.join('; ') || 'sem valores válidos'}`;
+    }).join('\n');
+  }
+  function chatWordMatches(left, right) {
+    if (left === right) return true;
+    if (left.length > 4 && right.length > 4 && (left + 's' === right || right + 's' === left)) return true;
+    if (Math.abs(left.length - right.length) > 1 || Math.min(left.length, right.length) < 5) return false;
+    let i = 0, j = 0, differences = 0;
+    while (i < left.length && j < right.length) {
+      if (left[i] === right[j]) { i++; j++; continue; }
+      if (++differences > 1) return false;
+      if (left.length > right.length) i++;
+      else if (right.length > left.length) j++;
+      else { i++; j++; }
+    }
+    return differences + (i < left.length || j < right.length ? 1 : 0) <= 1;
+  }
+  function matchKnowledgeArticles(question) {
+    const q = normalizeChatText(question);
+    const stopWords = new Set(['como', 'que', 'qual', 'quais', 'para', 'uma', 'por', 'das', 'dos', 'sobre', 'mais', 'posso', 'quero', 'saber', 'explica', 'faz', 'fazem', 'tem', 'têm', 'estao', 'está', 'sao', 'ser', 'de', 'da', 'do', 'e', 'em', 'a', 'o', 'as', 'os', 'abelha', 'abelhas']);
+    const words = [...new Set(q.split(' ').filter(word => word.length > 2 && !stopWords.has(word)))];
+    const scored = [];
+    for (const article of knowledgeEntries()) {
+      const title = normalizeChatText(article.title);
+      const tags = (article.tags || []).map(normalizeChatText);
+      const examples = knowledgeQuestionsFor(article).map(normalizeChatText);
+      const summary = normalizeChatText(`${article.summary} ${knowledgeGroupFor(article)}`);
+      const body = normalizeChatText(`${article.answer || ''} ${(article.sections || []).flat().join(' ')}`);
+      const titleWords = title.split(' ');
+      const tagWords = tags.flatMap(tag => tag.split(' '));
+      const exampleWords = examples.flatMap(example => example.split(' '));
+      const summaryWords = summary.split(' ');
+      const bodyWords = body.split(' ');
+      let score = 0;
+      for (const tag of tags) if (tag.length > 2 && q.includes(tag)) score += tag.includes(' ') ? 7 : 4;
+      for (const example of examples) if (example.length > 12 && q.includes(example)) score += 10;
+      for (const word of words) {
+        if (titleWords.some(part => chatWordMatches(part, word))) score += 5;
+        if (tagWords.some(part => chatWordMatches(part, word))) score += 3;
+        if (exampleWords.some(part => chatWordMatches(part, word))) score += 2;
+        if (summaryWords.some(part => chatWordMatches(part, word))) score += 2;
+        if (bodyWords.some(part => chatWordMatches(part, word))) score += 1;
+      }
+      if (score > 0) scored.push({ article, score });
+    }
+    return scored.sort((a, b) => b.score - a.score);
+  }
+  function classifyQuestionIntent(question) {
+    const q = normalizeChatText(question);
+    if (/^(o que e|que e|o que significa|define|quem e|qual e)/.test(q)) return 'definition';
+    if (/\b(diferenca|comparar|comparacao|versus|entre)\b/.test(q)) return 'comparison';
+    if (/\b(porque|por que|motivo|causa|razao)\b/.test(q)) return 'cause';
+    if (/\b(quando|epoca|estacao|mes|altura do ano)\b/.test(q)) return 'timing';
+    if (/\b(como|de que forma|maneira|passos|fazer|funciona)\b/.test(q)) return 'process';
+    if (/\b(devo|posso|tratar|aplicar|ajuda|aconselhas|o que faco|o que fazer|perigoso|seguro)\b/.test(q)) return 'advice';
+    return 'general';
+  }
+  function isFollowUpQuestion(question) {
+    const q = normalizeChatText(question);
+    return /^(e porque|e por que|e como|e quando|e depois|e isso|e nesse caso|e no inverno|e na primavera|como assim|explica melhor|podes explicar|mais detalhes|detalha|qual o motivo)/.test(q);
+  }
+  function knowledgeChatAnswer(article, question, related = []) {
+    const intent = classifyQuestionIntent(question);
+    const ignored = new Set(['como', 'onde', 'qual', 'quais', 'quando', 'porque', 'abelha', 'abelhas', 'colmeia', 'colmeias', 'esta', 'estao', 'fazer', 'funciona', 'ajudar', 'podes', 'quero', 'saber', 'sobre', 'mais', 'para', 'com', 'sem']);
+    const qWords = [...new Set(normalizeChatText(question).split(' ').filter(word => word.length > 3 && !ignored.has(word)))];
+    const details = (article.sections || []).map(([heading, text]) => {
+      const searchable = normalizeChatText(`${heading} ${text}`).split(' ');
+      const hits = qWords.filter(word => searchable.some(part => chatWordMatches(part, word))).length;
+      const headingText = normalizeChatText(heading);
+      const intentWords = {
+        definition: ['o que e', 'funcao', 'fases', 'significa'],
+        cause: ['porque', 'causa', 'importancia', 'risco', 'motivo'],
+        timing: ['epoca', 'estacao', 'quando', 'inverno', 'primavera', 'outono', 'verao'],
+        process: ['como', 'observa', 'durante', 'etapas', 'registo', 'recolha'],
+        advice: ['orientacao', 'cuidados', 'seguranca', 'pedir', 'suspeita', 'agir', 'evitar']
+      }[intent] || [];
+      const priority = intentWords.some(word => headingText.includes(word)) ? 2 : 0;
+      return { heading, text, hits, priority };
+    }).sort((a, b) => (b.hits + b.priority) - (a.hits + a.priority)).slice(0, 2);
+    const relevantDetails = details.some(section => section.hits > 0 || section.priority > 0)
+      ? details.filter(section => section.hits > 0 || section.priority > 0)
+      : (article.sections || []).slice(0, 1);
+    const extra = relevantDetails.map(section => `${section.heading}: ${section.text}`).join('\n\n');
+    const relatedArticle = related.find(item => item.score >= Math.max(4, Math.ceil((related[0]?.score || 0) * .6)))?.article;
+    const relatedActions = relatedArticle ? [{ label: `Guia relacionado: ${relatedArticle.title}`, articleId: relatedArticle.id }] : [];
+    return {
+      text: `${article.answer}${extra ? `\n\n${extra}` : ''}\n\nConsulta o guia “${article.title}” para aprofundar.`,
+      actions: [{ label: `Ler guia: ${article.title}`, articleId: article.id }, ...relatedActions]
+    };
+  }
+  function chatReply(question) {
+    const q = normalizeChatText(question);
+    const go = (label, target) => [{ label, target }];
+    const noSensors = !data.measurements.length;
+    const latest = latestMeasurements();
+
+    const followUp = isFollowUpQuestion(q);
+    const explicitTopic = matchKnowledgeArticles(q)[0]?.score >= 4;
+    if (followUp && lastKnowledgeArticleId && !explicitTopic) return knowledgeChatAnswer(knowledgeFor(lastKnowledgeArticleId), q);
+    lastKnowledgeArticleId = null;
+
+    if (/^(ola|oi|bom dia|boa tarde|boa noite|ola maia|ola assistente)$/.test(q)) {
+      return { text: 'Olá! Em que posso ajudar? Posso falar sobre abelhas e apicultura, ou ajudar-te a usar o painel MAIA.', actions: go('Ver painel', 'dashboard') };
+    }
+    if ((q.includes('quantas') || q.includes('numero') || q.includes('total')) && (q.includes('colmeia') || q.includes('colmeias'))) {
+      return { text: data.hives.length ? `Tens ${data.hives.length} colmeia${data.hives.length === 1 ? '' : 's'} registada${data.hives.length === 1 ? '' : 's'} na MAIA.` : 'Ainda não há colmeias registadas na MAIA. Podes criar a primeira na página Colmeias.', actions: go('Abrir colmeias', 'hives') };
+    }
+    if (q.includes('lista de colmeias') || q.includes('quais colmeias') || q.includes('minhas colmeias')) return { text: data.hives.length ? `Colmeias registadas: ${data.hives.map(h => `${h.identifier} (${h.name})`).join(', ')}.` : 'Ainda não há colmeias registadas.', actions: go('Abrir colmeias', 'hives') };
+    if (q.includes('estado geral') || q.includes('estado do apiario') || q.includes('como esta o apiario')) return { text: !data.hives.length ? 'Ainda não há colmeias registadas. Depois de as adicionares, o painel acompanha a ligação e as medições recebidas.' : sensorState === 'connected' ? `A API está a enviar dados. Há ${data.hives.length} colmeia${data.hives.length === 1 ? '' : 's'} registada${data.hives.length === 1 ? '' : 's'}; consulta os valores recentes no painel.` : 'As colmeias estão registadas, mas a fonte de sensores ainda não está a enviar medições.' , actions: go('Abrir painel', 'dashboard') };
+    if (q.includes('tarefa') && (q.includes('pendente') || q.includes('falta') || q.includes('quantas'))) {
+      const pending = data.tasks.filter(t => !t.done);
+      return { text: pending.length ? `Tens ${pending.length} tarefa${pending.length === 1 ? '' : 's'} por concluir${pending[0]?.title ? `; a próxima da lista é “${pending[0].title}”.` : '.'}` : 'Não tens tarefas por concluir registadas na MAIA.', actions: go('Abrir tarefas', 'activities') };
+    }
+    if ((q.includes('leitura') || q.includes('valores') || q.includes('medicao') || q.includes('agora') || q.includes('atual') || q.includes('qual') || q.includes('mostra')) && (q.includes('sensor') || q.includes('temperatura') || q.includes('humidade') || q.includes('peso') || q.includes('colmeia'))) {
+      if (noSensors) return { text: 'Ainda não recebi medições reais, por isso não consigo indicar valores agora. Quando a API estiver ligada, posso resumir as leituras mais recentes por colmeia.', actions: go('Abrir definições', 'settings') };
+      return { text: `Estas são as medições mais recentes que recebi:\n${measurementSummaryForChat(latest)}`, actions: go('Ver monitorização', 'monitoring') };
+    }
+    if (q.includes('adicionar') && (q.includes('colmeia') || q.includes('colmeias'))) return { text: 'Vai a Colmeias e escolhe “Adicionar colmeia”. Preenche a identificação individual e, se souberes, a localização e a data de instalação.', actions: go('Abrir colmeias', 'hives') };
+    if (q.includes('sensor') || q.includes('dht') || q.includes('temperatura') || q.includes('humidade') || q.includes('umidade')) {
+      if (q.includes('media') || q.includes('média')) return { text: 'A MAIA calcula a média dos dois DHT11 e mostra o DHT22 à parte. Também apresenta uma média geral com os sensores que tenham enviado valores. Neste momento, ' + (noSensors ? 'ainda não chegaram medições reais.' : 'há medições guardadas no histórico.'), actions: go('Abrir monitorização', 'monitoring') };
+      if (q.includes('ideal') || q.includes('normal') || q.includes('certa')) return { text: 'Não há um único valor que sirva para todas as zonas da colmeia e épocas do ano. Compara leituras do mesmo sensor ao longo do tempo e interpreta-as com o estado da colónia. A MAIA não define limites automáticos por defeito; podes configurar limites nas definições.' , actions: go('Ver definições', 'settings') };
+      if (q.includes('para que') || q.includes('funciona') || q.includes('o que e')) return { text: 'Os sensores DHT medem temperatura e humidade do ar. A MAIA apresenta individualmente os dois DHT11 e o DHT22, calcula a média dos dois DHT11 e guarda o histórico recebido pela API.' , actions: go('Abrir monitorização', 'monitoring') };
+      return { text: noSensors ? 'Os sensores previstos são dois DHT11 e um DHT22. A MAIA só mostra temperatura e humidade depois de receber leituras reais pela API configurada; ainda não há dados ligados.' : 'Podes consultar os valores individuais dos DHT11 e do DHT22 e a média calculada na página Monitorização. As leituras mostradas vêm da fonte configurada.', actions: go('Abrir monitorização', 'monitoring') };
+    }
+    const knowledgeMatches = matchKnowledgeArticles(q);
+    if (knowledgeMatches[0]?.score >= 4) {
+      lastKnowledgeArticleId = knowledgeMatches[0].article.id;
+      return knowledgeChatAnswer(knowledgeMatches[0].article, q, knowledgeMatches.slice(1));
+    }
+    if ((q.includes('abelha') || q.includes('abelhas') || q.includes('apicultura')) && knowledgeEntries().length) {
+      const general = knowledgeFor('colonia') || knowledgeEntries()[0];
+      lastKnowledgeArticleId = general.id;
+      return knowledgeChatAnswer(general, q);
+    }
+    if (q.includes('peso') || q.includes('hx711') || q.includes('celula de carga')) {
+      if (noSensors || !latest.some(r => sensorValues(r).weight != null)) return { text: 'O projeto prevê uma célula de carga com módulo HX711. Ainda não recebi uma leitura de peso; quando a API incluir “weightKg”, a MAIA guarda o histórico e mostra o gráfico.', actions: go('Ver monitorização', 'monitoring') };
+      const weights = latest.map(sensorValues).map(v => v.weight).filter(v => v != null);
+      return { text: `Há ${weights.length} leitura${weights.length === 1 ? '' : 's'} de peso na medição mais recente. O painel mostra o valor por colmeia e a evolução histórica.`, actions: go('Ver monitorização', 'monitoring') };
+    }
+    if (q.includes('abelha') || q.includes('abelhas') || q.includes('rainha') || q.includes('zangao') || q.includes('operaria') || q.includes('colonia')) {
+      if (q.includes('varroa') || q.includes('acaro') || q.includes('acaros')) return { text: 'A varroa é um ácaro parasita que afeta as abelhas melíferas e pode enfraquecer a colónia. A vigilância deve ser feita por um apicultor experiente; tratamentos dependem das regras locais e devem seguir as indicações oficiais e do produto. Não apliques tratamentos sem orientação.' };
+      if (q.includes('vespa') || q.includes('vespao') || q.includes('vespa asiatica') || q.includes('vespa velutina') || q.includes('traca')) return { text: 'A MAIA ainda não identifica automaticamente vespas ou traças nas imagens. Se suspeitares de uma praga ou encontrares um ninho, não o tentes remover: guarda distância e pede ajuda a um adulto experiente ou às entidades locais competentes.', actions: go('Abrir câmara e imagens', 'camera') };
+      if (q.includes('morrer') || q.includes('morte') || q.includes('doente') || q.includes('doenca')) return { text: 'Há várias causas possíveis para o enfraquecimento ou morte de abelhas, e não é possível diagnosticar só por uma mensagem. Regista o que observas e pede ajuda a um apicultor experiente ou a um técnico apícola.' };
+      if (q.includes('rainha') || q.includes('zangao') || q.includes('operaria')) return { text: 'Numa colónia de abelhas melíferas, a rainha põe ovos, as operárias fazem a maior parte do trabalho da colmeia e os zangãos têm um papel na reprodução. A quantidade e a atividade variam ao longo do ano. Queres saber mais sobre uma destas funções?'};
+      if (q.includes('picada') || q.includes('ferrao') || q.includes('picar')) return { text: 'As abelhas podem picar quando se sentem ameaçadas. Mantém distância de um enxame ou colmeia e pede ajuda a um adulto experiente. Se alguém tiver dificuldade em respirar, inchaço rápido ou se sentir muito mal depois de uma picada, chama imediatamente os serviços de emergência.' };
+      if (q.includes('poliniz')) return { text: 'Ao visitar flores, as abelhas transportam pólen entre flores e ajudam muitas plantas a formar frutos e sementes. A MAIA acompanha o apiário; não mede diretamente a polinização.' };
+      if (q.includes('mel')) {
+        if (q.includes('colheit') || q.includes('colher')) return { text: 'A altura da colheita depende da maturação do mel, da época e das regras locais. A decisão deve ser feita por um apicultor experiente, sem retirar as reservas de que a colónia precisa.' };
+        if (q.includes('porque') || q.includes('por que')) return { text: 'As abelhas guardam mel nos favos como reserva de alimento para a colónia, sobretudo quando há menos flores disponíveis.' };
+        return { text: 'O mel é produzido pelas abelhas a partir do néctar ou de outras secreções vegetais, que elas transformam e armazenam nos favos. A composição e o sabor dependem das plantas visitadas e da época.' };
+      }
+      if (q.includes('comem') || q.includes('alimentacao') || q.includes('alimento')) return { text: 'As abelhas adultas alimentam-se sobretudo de néctar e mel, e também recolhem pólen, que fornece nutrientes importantes. As necessidades da colónia variam com a época e a criação.' };
+      if (q.includes('ciclo') || q.includes('ovo') || q.includes('larva') || q.includes('desenvolvimento')) return { text: 'O ciclo de vida passa por quatro fases: ovo, larva, pupa e abelha adulta. A alimentação e o tempo de desenvolvimento variam conforme o tipo de abelha e as condições da colónia.' };
+      if (q.includes('inverno') || q.includes('frio')) return { text: 'No frio, as abelhas reduzem as saídas e agrupam-se para conservar calor. Evita abrir uma colmeia em tempo frio sem necessidade e pede orientação a um apicultor experiente.' };
+      if (q.includes('enxame')) return { text: 'Um enxame pode parar temporariamente num local enquanto procura abrigo. Mantém distância, não tentes capturá-lo e contacta um apicultor experiente ou as entidades locais adequadas.' };
+      if (q.includes('solitaria') || q.includes('solitarias') || q.includes('bumblebee') || q.includes('abelhao')) return { text: 'Nem todas as abelhas vivem em colónias. Muitas espécies são solitárias; os abelhões formam colónias menores e diferentes das colónias de abelhas melíferas. Todas podem contribuir para a polinização.' };
+      if (q.includes('cera')) return { text: 'A cera é produzida pelas abelhas operárias e usada para construir os favos, onde a colónia guarda alimento e cria a criação.' };
+      if (q.includes('propolis')) return { text: 'A própolis é uma mistura resinosa recolhida pelas abelhas em plantas e usada na colmeia para revestir e vedar pequenas zonas.' };
+      if (q.includes('geleia real')) return { text: 'A geleia real é uma secreção produzida por abelhas operárias jovens e usada na alimentação das larvas e da rainha. Não é necessário consumi-la para cuidar de uma colónia.' };
+      if (q.includes('cristal') || q.includes('cristalizar')) return { text: 'A cristalização do mel é um processo natural. A rapidez depende, entre outros fatores, da composição do mel e da temperatura de armazenamento.' };
+      if (q.includes('alimentar') || q.includes('comida') || q.includes('falta de alimento')) return { text: 'A alimentação suplementar depende da época, das reservas e do estado da colónia. Não uses mel de origem desconhecida, que pode transmitir doenças; pede orientação a um apicultor experiente antes de intervir.' };
+      if (q.includes('quanto vive') || q.includes('duracao de vida') || q.includes('vida da abelha')) return { text: 'A duração de vida depende do tipo de abelha e da época do ano. A rainha, as operárias e os zangãos têm ciclos diferentes; as operárias de verão e de inverno também podem viver períodos distintos.' };
+      return { text: 'As abelhas vivem em colónias com diferentes funções e comunicam através de sinais e comportamentos. Posso explicar a rainha, as operárias, os zangãos, a polinização ou a organização da colmeia. Qual destes temas te interessa?' };
+    }
+    if (q.includes('arduino') || q.includes('esp32') || q.includes('hx711')) return { text: q.includes('esp32') ? 'No projeto MAIA, a ESP32-CAM pode disponibilizar imagens da colmeia. O endereço do stream depende do firmware. Para publicar leituras do Arduino Uno, é necessária uma ligação de rede ou um equipamento que funcione como ponte.' : 'O Arduino Uno lê os sensores ligados ao circuito. Para a MAIA receber esses valores pela rede, o Uno precisa de comunicar com uma ponte ou servidor; o HX711 é o módulo que permite ler a célula de carga.' , actions: go('Ver definições', 'settings') };
+    if (q.includes('varroa') || q.includes('acaro') || q.includes('acaros')) return { text: 'A varroa é um ácaro parasita que afeta as abelhas melíferas e pode enfraquecer a colónia. A vigilância deve ser feita por um apicultor experiente; tratamentos dependem das regras locais e devem seguir as indicações oficiais e do produto. Não apliques tratamentos sem orientação.' };
+    if (q.includes('vespa') || q.includes('vespas') || q.includes('vespao') || q.includes('vespa asiatica') || q.includes('vespa velutina') || q.includes('traca')) return { text: 'A MAIA ainda não identifica automaticamente vespas ou traças nas imagens. Se suspeitares de uma praga ou encontrares um ninho, não o tentes remover: guarda distância e pede ajuda a um adulto experiente ou às entidades locais competentes.', actions: go('Abrir câmara e imagens', 'camera') };
+    if (q.includes('visita') || q.includes('observacao') || q.includes('intervencao')) return { text: 'Na página Visitas e tarefas podes registar a data, a colmeia, o tipo de visita e as observações. Assim, o histórico fica associado à colmeia escolhida.', actions: go('Registar visita', 'activities') };
+    if (q.includes('tarefa') || q.includes('lembrete') || q.includes('conclu')) return { text: 'Em Visitas e tarefas podes criar uma tarefa com data prevista e colmeia associada. Depois marca-a como concluída quando terminares.', actions: go('Abrir tarefas', 'activities') };
+    if (q.includes('camera') || q.includes('câmara') || q.includes('foto') || q.includes('imagem')) return { text: data.settings.cameraUrl ? 'A MAIA tem um endereço de stream configurado. Abre Câmara e imagens para consultar a ligação e guardar fotografias associadas a uma colmeia.' : 'A área da câmara está preparada para a ESP32-CAM, mas ainda não há um stream configurado. Adiciona o endereço nas Definições. As fotografias que carregares ficam guardadas neste navegador.', actions: go('Abrir câmara', 'camera') };
+    if (q.includes('grafico') || q.includes('historico') || q.includes('histórico') || q.includes('medicao') || q.includes('mediçao')) return { text: noSensors ? 'Ainda não há medições reais para desenhar gráficos. Quando a API enviar dados com data e hora, a MAIA guarda o histórico e apresenta a evolução.' : 'O histórico e os gráficos estão na página Monitorização. Podes filtrar por colmeia para ver as medições individuais.', actions: go('Ver histórico', 'monitoring') };
+    if (q.includes('api') || q.includes('wifi') || q.includes('ligacao') || q.includes('ligar sensor') || q.includes('configurar')) return { text: 'Para ligar os dados, abre Definições e indica o URL de uma API que envie JSON com o identificador da colmeia, data/hora, leituras dos dois DHT11, DHT22 e peso. O Arduino Uno precisa de uma ponte de rede; a ESP32-CAM precisa de um firmware que disponibilize o stream.', actions: go('Abrir definições', 'settings') };
+    if (q.includes('tema') || q.includes('escuro') || q.includes('claro')) return { text: 'Podes escolher o tema claro ou escuro em Definições. A preferência fica guardada neste navegador.', actions: go('Abrir definições', 'settings') };
+    if (q.includes('maia') || q.includes('o que fazes') || q.includes('ajuda')) return { text: `A MAIA ajuda a organizar colmeias, acompanhar medições reais, registar visitas e tarefas e guardar imagens. Neste navegador tens ${data.hives.length} colmeia${data.hives.length === 1 ? '' : 's'} registada${data.hives.length === 1 ? '' : 's'}.` , actions: go('Ir ao painel', 'dashboard') };
+    return { text: 'Ainda não encontrei um guia específico para essa pergunta. A biblioteca MAIA cobre biologia, rainhas, operárias, zangãos, polinização, comportamento, maneio sazonal, alimentação, visitas, doenças, pragas, segurança, mel, outros produtos apícolas, sensores e regras em Portugal. Experimenta reformular com o nome do tema.' };
+  }
+  function addChatBubble(role, text, actions = []) {
+    const list = document.querySelector('#chat-messages');
+    const bubble = document.createElement('div'); bubble.className = `chat-message ${role}`;
+    const p = document.createElement('p'); p.textContent = text; bubble.append(p); list.append(bubble);
+    if (actions.length) {
+      const row = document.createElement('div'); row.className = 'chat-actions';
+      for (const action of actions) {
+        const button = document.createElement('button'); button.type = 'button'; button.textContent = action.label;
+        button.addEventListener('click', () => {
+          if (action.articleId) { selectedArticleId = action.articleId; view = 'knowledge-article'; }
+          else { view = action.target; if (view === 'hives') selectedHive = null; }
+          render(); window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+        row.append(button);
+      }
+      list.append(row);
+    }
+    list.scrollTop = list.scrollHeight;
+  }
+  function isMAIAFeatureQuestion(question) {
+    const q = normalizeChatText(question);
+    const panelWords = ['sensor', 'dht', 'hx711', 'arduino', 'esp32', 'camera', 'fotografia', 'imagem', 'visita', 'tarefa', 'tema', 'definicoes', 'painel', 'monitorizacao', 'grafico', 'historico', 'wifi', 'api'];
+    const asksForProjectData = /(quantas|numero|total|minhas|lista|estado|medicao|leitura|valor|agora|atual|mostrar|mostra|configurar|ligar|adicionar|criar|registar|registar|onde|como uso|como utilizo)/.test(q);
+    return asksForProjectData && panelWords.some(word => q.includes(word));
+  }
+  async function fetchAssistantAnswer(question) {
+    const url = String(data.settings.assistantUrl || '').trim();
+    if (!url) return null;
+    const match = matchKnowledgeArticles(question)[0];
+    const article = match?.score >= 4 ? match.article : null;
+    const knowledgeContext = article
+      ? `Guia local relacionado: ${article.title}\n${article.summary}\n${article.answer}\n${article.sections.map(([heading, body]) => `${heading}: ${body}`).join('\n')}`
+      : 'A biblioteca local não encontrou um guia específico para esta pergunta.';
+    const system = 'És a assistente MAIA. Responde sempre em português de Portugal, com linguagem simples e clara. Interpreta a intenção da pergunta antes de responder e usa o contexto recente da conversa quando for relevante. O tema é apicultura, abelhas, apiários e utilização da plataforma MAIA. Podes responder a perguntas gerais de apicultura; se a pergunta sair do tema, explica isso com educação. Distingue factos gerais de dados reais do apiário: não inventes medições, diagnósticos, citações nem ligações. Para doenças, pragas, medicamentos, pesticidas ou regras legais, não diagnostiques nem indiques doses ou métodos perigosos; explica limites e orienta para a DGAV ou um técnico apícola. Se houver risco físico, recomenda manter distância e pedir ajuda a um adulto experiente. Se não souberes, admite a incerteza.';
+    const history = chatHistory.slice(-8);
+    const messages = [
+      { role: 'system', content: system },
+      { role: 'system', content: `Contexto de referência MAIA:\n${knowledgeContext}` },
+      ...history
+    ];
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 25000);
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question, messages }),
+        signal: controller.signal
+      });
+      if (!response.ok) throw new Error(`O serviço respondeu com o estado ${response.status}.`);
+      const payload = await response.json();
+      const answer = payload.answer || payload.reply || payload.choices?.[0]?.message?.content;
+      if (typeof answer !== 'string' || !answer.trim()) throw new Error('O serviço não devolveu uma resposta em texto.');
+      return answer.trim().slice(0, 6000);
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+  async function sendChat(text) {
+    const clean = String(text || '').trim();
+    if (!clean || chatBusy) return;
+    chatBusy = true;
+    const input = document.querySelector('#chat-input');
+    const sendButton = document.querySelector('#chat-form button');
+    input.disabled = true; sendButton.disabled = true;
+    addChatBubble('user', clean);
+    chatHistory.push({ role: 'user', content: clean });
+    const list = document.querySelector('#chat-messages');
+    const typing = document.createElement('div'); typing.className = 'chat-message assistant chat-typing'; typing.setAttribute('aria-label', 'A preparar resposta'); typing.innerHTML = '<i></i><i></i><i></i>'; list.append(typing); list.scrollTop = list.scrollHeight;
+    try {
+      await new Promise(resolve => setTimeout(resolve, 220));
+      let answer = null;
+      let remoteFailed = false;
+      if (data.settings.assistantUrl && !isMAIAFeatureQuestion(clean)) {
+        try { answer = await fetchAssistantAnswer(clean); }
+        catch { remoteFailed = true; }
+      }
+      if (answer) {
+        const match = matchKnowledgeArticles(clean)[0];
+        const actions = match?.score >= 4 ? [{ label: `Ler guia: ${match.article.title}`, articleId: match.article.id }] : [];
+        if (match?.score >= 4) lastKnowledgeArticleId = match.article.id;
+        addChatBubble('assistant', answer, actions);
+      } else {
+        const local = chatReply(clean);
+        const responseText = remoteFailed ? `${local.text}\n\nNão consegui contactar o serviço de IA; esta resposta vem apenas da biblioteca local.` : local.text;
+        addChatBubble('assistant', responseText, local.actions || []);
+        answer = responseText;
+      }
+      chatHistory.push({ role: 'assistant', content: answer });
+      chatHistory = chatHistory.slice(-12);
+    } finally {
+      typing.remove();
+      chatBusy = false;
+      input.disabled = false; sendButton.disabled = false;
+      input.focus();
+    }
+  }
+  const chatLauncher = document.querySelector('#chat-launcher');
+  const chatPanel = document.querySelector('#chat-panel');
+  chatLauncher.addEventListener('click', () => {
+    const opening = chatPanel.hidden;
+    chatPanel.hidden = !opening;
+    chatLauncher.setAttribute('aria-expanded', String(opening));
+    if (opening) document.querySelector('#chat-input').focus();
+  });
+  document.querySelector('#chat-close').addEventListener('click', () => { chatPanel.hidden = true; chatLauncher.setAttribute('aria-expanded', 'false'); chatLauncher.focus(); });
+  document.querySelector('#chat-form').addEventListener('submit', event => {
+    event.preventDefault(); const input = document.querySelector('#chat-input'); const text = input.value; input.value = ''; sendChat(text);
+  });
+  document.querySelectorAll('[data-chat-suggestion]').forEach(button => button.addEventListener('click', () => sendChat(button.dataset.chatSuggestion)));
 
   document.addEventListener('keydown', event => { if (event.key === 'Escape') closeModal(); });
   document.documentElement.dataset.theme = data.settings.theme;
   render();
-  initAuth();
+  startPolling();
 })();
