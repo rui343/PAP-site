@@ -1,4 +1,4 @@
-/*   Os dados de gestão ficam no navegador. As medições só são mostradas quando
+   Os dados de gestão ficam no navegador. As medições só são mostradas quando
    são recebidas de uma API configurada pelo utilizador. */
 (() => {
   'use strict';
@@ -39,7 +39,7 @@
   const data = {
     hives: readJSON(KEYS.hives, []), visits: readJSON(KEYS.visits, []), tasks: readJSON(KEYS.tasks, []),
     measurements: readJSON(KEYS.measurements, []), photos: readJSON(KEYS.photos, []),
-    settings: { theme: 'light', pollSeconds: 30, thresholds: {}, ipmaLocation: '', ...readJSON(KEYS.settings, {}) }
+    settings: { theme: 'light', pollSeconds: 30, thresholds: {}, ...readJSON(KEYS.settings, {}) }
   };
   let view = 'home';
   let selectedHive = null;
@@ -50,8 +50,6 @@
   let knowledgeQuery = '';
   let knowledgeCategory = 'Todas';
   let pollTimer = null;
-  let ipmaCatalogPromise = null;
-  let ipmaRequestId = 0;
   let sensorState = 'unconfigured';
   let cameraState = 'unconfigured';
   let toastTimer = null;
@@ -79,13 +77,8 @@
   const setTheme = theme => {
     data.settings.theme = theme === 'dark' ? 'dark' : 'light';
     document.documentElement.dataset.theme = data.settings.theme;
-    document.documentElement.style.colorScheme = data.settings.theme;
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', data.settings.theme === 'dark' ? '#101b16' : '#f6f7f3');
-    try {
-      localStorage.setItem(KEYS.settings, JSON.stringify(data.settings));
-    } catch {
-      notify('O tema foi aplicado, mas não ficou guardado pelo navegador.');
-    }
+    persist();
   };
   function updateChatDisclosure() {
     const disclosure = document.querySelector('#chat-disclaimer');
@@ -139,77 +132,12 @@
       topbar.innerHTML = `<div class="topbar-inner">${logo()}<nav class="top-nav" id="top-nav">${navItems.map(([id, label]) => `<a href="#${id}" data-view="${id}" class="${view === id || (view === 'hive-detail' && id === 'hives') || (view === 'knowledge-article' && id === 'knowledge') ? 'active' : ''}">${label}</a>`).join('')}</nav><div class="top-tools"><button class="icon-button" data-action="theme-toggle" aria-label="Alternar tema">${icon(data.settings.theme === 'dark' ? 'sun' : 'moon')}</button><button class="button" data-view="home">Página inicial</button><button class="icon-button menu-button" data-action="menu" aria-label="Abrir menu">☰</button></div></div>`;
     }
   }
-  async function getIpmaJson(url) {
-    const response = await fetch(url, { cache: 'no-store' });
-    if (!response.ok) throw new Error(`Resposta HTTP ${response.status}`);
-    return response.json();
-  }
-
-  async function loadIpmaForecast() {
-    const select = document.querySelector('#ipma-place');
-    const status = document.querySelector('#ipma-status');
-    const forecastRoot = document.querySelector('#ipma-forecast');
-    const updated = document.querySelector('#ipma-updated');
-    if (!select || !status || !forecastRoot) return;
-    const requestId = ++ipmaRequestId;
-    status.textContent = 'A carregar localidades do IPMA…';
-    if (updated) updated.textContent = '';
-    try {
-      if (!ipmaCatalogPromise) {
-        ipmaCatalogPromise = Promise.all([
-          getIpmaJson('https://api.ipma.pt/open-data/distrits-islands.json'),
-          getIpmaJson('https://api.ipma.pt/open-data/weather-type-classe.json')
-        ]).then(([locationsResponse, typesResponse]) => {
-          const places = (locationsResponse.data || []).filter(place => place.globalIdLocal && place.local).sort((a, b) => a.local.localeCompare(b.local, 'pt-PT'));
-          const weatherTypes = new Map((typesResponse.data || []).map(item => [Number(item.idWeatherType), item.descWeatherTypePT]));
-          if (!places.length) throw new Error('Lista de localidades vazia');
-          return { places, weatherTypes };
-        }).catch(error => { ipmaCatalogPromise = null; throw error; });
-      }
-      const catalog = await ipmaCatalogPromise;
-      if (requestId !== ipmaRequestId || !document.querySelector('#ipma-place')) return;
-      const savedLocation = String(data.settings.ipmaLocation || '');
-      select.innerHTML = `<option value="">Escolhe a localidade do apiário…</option>${catalog.places.map(place => `<option value="${Number(place.globalIdLocal)}">${esc(place.local)}</option>`).join('')}`;
-      select.disabled = false;
-      if (catalog.places.some(place => String(place.globalIdLocal) === savedLocation)) select.value = savedLocation;
-      const place = catalog.places.find(item => String(item.globalIdLocal) === select.value);
-      if (!place) {
-        status.textContent = 'Escolhe a localidade mais próxima do apiário para consultar a previsão.';
-        forecastRoot.innerHTML = '';
-        return;
-      }
-      status.textContent = `A consultar a previsão para ${place.local}…`;
-      const forecast = await getIpmaJson(`https://api.ipma.pt/open-data/forecast/meteorology/cities/daily/${Number(place.globalIdLocal)}.json`);
-      if (requestId !== ipmaRequestId) return;
-      const days = (forecast.data || []).slice().sort((a, b) => String(a.forecastDate).localeCompare(String(b.forecastDate))).slice(0, 5);
-      if (!days.length) throw new Error('Previsão indisponível');
-      forecastRoot.innerHTML = days.map(day => {
-        const date = new Date(`${day.forecastDate}T12:00:00`);
-        const dateLabel = Number.isNaN(date.getTime()) ? day.forecastDate : date.toLocaleDateString('pt-PT', { weekday: 'short', day: 'numeric', month: 'short' });
-        const min = day.tMin === undefined ? '—' : `${num(day.tMin, 0)}°`;
-        const max = day.tMax === undefined ? '—' : `${num(day.tMax, 0)}°`;
-        const weatherName = catalog.weatherTypes.get(Number(day.idWeatherType)) || 'Sem descrição';
-        const rain = day.precipitaProb ?? day.probPrecipita;
-        return `<article class="card" style="padding:14px;background:var(--surface-soft)"><p style="margin:0 0 8px;color:var(--muted);font-size:.76rem;font-weight:750;text-transform:capitalize">${esc(dateLabel)}</p><strong style="font-size:1.08rem">${esc(min)} <span style="color:var(--muted);font-weight:400">/</span> ${esc(max)}</strong><p style="min-height:38px;margin:7px 0;font-size:.8rem">${esc(weatherName)}</p><small style="display:block;color:var(--muted)">Probabilidade de chuva: ${rain === undefined || rain === null ? '—' : `${esc(rain)}%`}</small><small style="display:block;margin-top:3px;color:var(--muted)">Vento: ${esc(day.predWindDir || '—')}</small></article>`;
-      }).join('');
-      status.textContent = `Previsão diária para ${place.local}`;
-      if (updated && forecast.dataUpdate) {
-        const updateDate = new Date(forecast.dataUpdate);
-        updated.textContent = Number.isNaN(updateDate.getTime()) ? '' : ` · Atualizada ${updateDate.toLocaleString('pt-PT', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}`;
-      }
-    } catch (error) {
-      if (requestId !== ipmaRequestId) return;
-      status.textContent = 'Não foi possível obter dados do IPMA neste momento. Verifica a ligação e tenta atualizar.';
-      forecastRoot.innerHTML = '';
-    }
-  }
   function renderHome() {
     return `<div class="landing">
       <section class="landing-hero" id="sobre">
-        <div class="landing-copy"><p class="eyebrow">Plataforma inteligente de gestão e monitorização de apiários</p><h1>Mais cuidado com as colmeias.<br><span>Mais visão do apiário.</span></h1><p>A MAIA reúne num só lugar as medições ambientais, o peso das colmeias, as imagens e o trabalho diário do apicultor.</p><div class="landing-actions"><button class="button primary" data-view="dashboard">Entrar no painel ${icon('arrow')}</button><a class="button outline" href="#funcionalidades">Conhecer funcionalidades</a><button class="button outline" data-view="knowledge">Biblioteca apícola</button></div><p class="landing-meta">Projeto de apicultura e tecnologia · Sem autenticação nesta versão</p></div>
+        <div class="landing-copy"><p class="eyebrow">Plataforma inteligente de gestão e monitorização de apiários</p><h1>Mais cuidado com as colmeias.<br><span>Mais visão do apiário.</span></h1><p>A MAIA reúne num só lugar as medições ambientais, o peso das colmeias, as imagens e o trabalho diário do apicultor.</p><div class="landing-actions"><button class="button primary" data-view="dashboard">Entrar no painel ${icon('arrow')}</button><a class="button outline" href="#funcionalidades">Conhecer funcionalidades</a></div><p class="landing-meta">Projeto de apicultura e tecnologia · Sem autenticação nesta versão</p></div>
         <div class="apiary-art" role="img" aria-label="Ilustração de apiário entre árvores e colmeias"><svg viewBox="0 0 600 400" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#b7d4a8"/><stop offset="1" stop-color="#e8d797"/></linearGradient><linearGradient id="hill" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7eae75"/><stop offset="1" stop-color="#426f4d"/></linearGradient></defs><rect x="8" y="12" width="584" height="374" rx="30" fill="url(#sky)"/><circle cx="475" cy="86" r="43" fill="#f5d679" opacity=".96"/><path d="M9 221c92-56 169-41 251 2 87-45 203-60 332-4v137H9V221Z" fill="#8cb580"/><path d="M9 263c110-46 213-10 293 14 95-39 194-33 290-5v104H9V263Z" fill="url(#hill)"/><path d="M55 274c22-92 78-125 123-134-4 67-38 123-123 134Z" fill="#315e43"/><path d="M68 257c26-64 57-91 98-112M529 267c-11-86-54-129-92-152 0 69 26 125 92 152Z" fill="#315e43"/><path d="M500 249c-16-69-44-104-77-133" stroke="#d4d3a1" stroke-width="5" fill="none"/><g transform="translate(205 174)"><path d="M17 53h130v102H17z" fill="#d49b3d"/><path d="M9 48h146v17H9zM16 79h132v13H16zM16 108h132v13H16z" fill="#f0c56a" stroke="#9b6726" stroke-width="3"/><path d="M50 155v20m64-20v20" stroke="#684a27" stroke-width="8" stroke-linecap="round"/><path d="M65 133h34v22H65z" fill="#704b28"/><path d="M72 142h20" stroke="#e2b75a" stroke-width="3"/></g><g transform="translate(374 218) scale(.68)"><path d="M17 53h130v102H17z" fill="#d49b3d"/><path d="M9 48h146v17H9zM16 79h132v13H16zM16 108h132v13H16z" fill="#f0c56a" stroke="#9b6726" stroke-width="3"/><path d="M50 155v20m64-20v20" stroke="#684a27" stroke-width="8" stroke-linecap="round"/><path d="M65 133h34v22H65z" fill="#704b28"/></g><g transform="translate(96 102)"><ellipse cx="18" cy="14" rx="10" ry="7" fill="#fff5d8" opacity=".9"/><ellipse cx="35" cy="14" rx="10" ry="7" fill="#fff5d8" opacity=".9"/><ellipse cx="27" cy="18" rx="13" ry="9" fill="#252f24"/><path d="M21 11v14m12-14v14" stroke="#edb745" stroke-width="4"/><path d="m27 8 4-6m-4 6-5-6" stroke="#252f24" stroke-width="2" stroke-linecap="round"/></g><g fill="#f4db8d"><circle cx="179" cy="300" r="4"/><circle cx="167" cy="316" r="3"/><circle cx="455" cy="303" r="4"/><circle cx="433" cy="323" r="3"/><circle cx="300" cy="279" r="3"/></g><rect x="8" y="12" width="584" height="374" rx="30" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="2"/></svg></div>
       </section>
-      <style>.ipma-widget .ipma-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px}.ipma-widget .ipma-controls{display:flex;align-items:flex-end;gap:9px;flex-wrap:wrap}.ipma-widget .ipma-controls label{display:grid;gap:5px;color:var(--muted);font-size:.75rem;font-weight:700}.ipma-widget .ipma-controls select{min-width:190px;min-height:40px;padding:8px;border:1px solid var(--line);border-radius:10px;color:var(--text);background:var(--surface);font:inherit}@media(max-width:640px){.ipma-widget .ipma-head{align-items:stretch;flex-direction:column}.ipma-widget .ipma-controls{align-items:stretch}.ipma-widget .ipma-controls label{flex:1;min-width:190px}.ipma-widget .ipma-controls select{width:100%;min-width:0}}</style><section class="feature-section" style="padding:0 24px 72px;background:transparent" aria-labelledby="ipma-heading"><div class="view-width"><div class="card ipma-widget" style="padding:clamp(18px,3vw,30px)"><div class="section-row ipma-head"><div><p class="eyebrow">Previsão meteorológica</p><h2 id="ipma-heading" style="margin:0;font-size:clamp(1.45rem,2.5vw,2rem)">Tempo perto do apiário</h2><p style="margin:8px 0 0;color:var(--muted)">Consulta a previsão do IPMA para a localidade que escolheres.</p></div><div class="ipma-controls"><label for="ipma-place">Localidade do apiário<select id="ipma-place" disabled><option value="">A carregar localidades…</option></select></label><button class="button small" type="button" data-action="ipma-refresh">Atualizar</button></div></div><p id="ipma-status" role="status" aria-live="polite" style="margin:20px 0 12px;color:var(--muted);font-size:.86rem">A carregar dados meteorológicos…</p><div id="ipma-forecast" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px"></div><p style="margin:16px 0 0;color:var(--muted);font-size:.72rem">Fonte: <a href="https://api.ipma.pt/open-data/" target="_blank" rel="noopener noreferrer" style="color:var(--green);font-weight:750">IPMA</a> · Previsão diária. Ajuda a planear o trabalho e não substitui as medições dentro da colmeia.<span id="ipma-updated"></span></p></div></div></section>
       <section class="feature-section" id="funcionalidades"><div class="view-width"><p class="eyebrow">Uma visão completa do apiário</p><h2>As ferramentas do apicultor, ligadas entre si.</h2><p class="section-intro">Organiza a informação das colmeias, acompanha sensores e mantém o registo do trabalho realizado. O painel não inventa medições: os valores aparecem quando a fonte real estiver ligada.</p><div class="feature-grid">
         <article class="feature-card"><span class="stat-icon">${icon('sensor')}</span><h3>Monitorização</h3><p>Temperatura, humidade e peso, com médias e evolução histórica.</p></article>
         <article class="feature-card"><span class="stat-icon amber">${icon('hive')}</span><h3>Gestão de colmeias</h3><p>Identificação, localização, instalação, medições e histórico individual.</p></article>
@@ -461,14 +389,12 @@
   }
   function render() {
     renderTopbar();
-    
     const app = document.querySelector('#app');
     app.innerHTML = view === 'home' ? renderHome() : panelShell(renderPage());
     bindPageEvents();
     bindCameraStream();
     setTheme(data.settings.theme);
     updateChatDisclosure();
-    if (view === 'home') loadIpmaForecast();
   }
 
   function openModal(title, subtitle, body) {
@@ -579,12 +505,7 @@
       event.preventDefault();
       const action = el.dataset.action, id = el.dataset.id;
       if (action === 'menu') document.querySelector('#top-nav')?.classList.toggle('open');
-      if (action === 'theme-toggle') {
-        const nextTheme = data.settings.theme === 'light' ? 'dark' : 'light';
-        setTheme(nextTheme);
-        el.innerHTML = icon(nextTheme === 'dark' ? 'sun' : 'moon');
-        el.setAttribute('aria-label', nextTheme === 'dark' ? 'Mudar para tema claro' : 'Mudar para tema escuro');
-      }
+      if (action === 'theme-toggle') { setTheme(data.settings.theme === 'light' ? 'dark' : 'light'); renderTopbar(); }
       if (action === 'add-hive') hiveForm();
       if (action === 'hive-detail') { selectedHive = id; view = 'hive-detail'; render(); }
       if (action === 'back-to-knowledge') { view = 'knowledge'; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
@@ -597,7 +518,6 @@
       if (action === 'edit-hive') hiveForm(hiveFor(id));
       if (action === 'delete-hive' && confirm(`Eliminar a colmeia ${id}? Os registos associados não serão apagados.`)) { data.hives = data.hives.filter(h => h.identifier !== id); persist(); view = 'hives'; render(); notify('Colmeia eliminada.'); }
       if (action === 'close-modal') closeModal();
-      if (action === 'ipma-refresh') loadIpmaForecast();
       if (action === 'sync') await syncMeasurements(false);
       if (action === 'toggle-task') { const task = data.tasks.find(t => t.id === id); if (task) task.done = !task.done; persist(); render(); }
       if (action === 'delete-task' && confirm('Eliminar esta tarefa?')) { data.tasks = data.tasks.filter(t => t.id !== id); persist(); render(); notify('Tarefa eliminada.'); }
@@ -655,11 +575,7 @@
       data.settings.thresholds = { tempMin: get('#temp-min'), tempMax: get('#temp-max'), humidityMin: get('#hum-min'), humidityMax: get('#hum-max'), weightMin: get('#weight-min') };
       persist(); render(); notify('Limites de alerta guardados.');
     });
-    document.querySelector('#ipma-place')?.addEventListener('change', event => {
-      data.settings.ipmaLocation = event.target.value;
-      try { localStorage.setItem(KEYS.settings, JSON.stringify(data.settings)); } catch { /* Mantém a seleção nesta página. */ }
-      loadIpmaForecast();
-    });    document.querySelectorAll('input[name="theme"]').forEach(input => input.addEventListener('change', () => { setTheme(input.value); notify(`Tema ${input.value === 'dark' ? 'escuro' : 'claro'} aplicado.`); }));
+    document.querySelectorAll('input[name="theme"]').forEach(input => input.addEventListener('change', () => { setTheme(input.value); notify(`Tema ${input.value === 'dark' ? 'escuro' : 'claro'} aplicado.`); }));
     document.querySelector('#photo-form')?.addEventListener('submit', async event => {
       event.preventDefault(); const file = document.querySelector('#photo-file').files[0]; if (!file) return;
       try {
