@@ -510,7 +510,12 @@
       event.preventDefault();
       const action = el.dataset.action, id = el.dataset.id;
       if (action === 'menu') document.querySelector('#top-nav')?.classList.toggle('open');
-      if (action === 'theme-toggle') { setTheme(data.settings.theme === 'light' ? 'dark' : 'light'); renderTopbar(); }
+      if (action === 'theme-toggle') {
+        const nextTheme = data.settings.theme === 'light' ? 'dark' : 'light';
+        setTheme(nextTheme);
+        el.innerHTML = icon(nextTheme === 'dark' ? 'sun' : 'moon');
+        el.setAttribute('aria-label', nextTheme === 'dark' ? 'Mudar para tema claro' : 'Mudar para tema escuro');
+      }
       if (action === 'add-hive') hiveForm();
       if (action === 'hive-detail') { selectedHive = id; view = 'hive-detail'; render(); }
       if (action === 'back-to-knowledge') { view = 'knowledge'; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
