@@ -400,6 +400,14 @@
   function openModal(title, subtitle, body) {
     const root = document.querySelector('#modal-root');
     root.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><section class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}"><header class="modal-head"><div><h2>${esc(title)}</h2><p>${esc(subtitle)}</p></div><button class="modal-x" data-action="close-modal" aria-label="Fechar">×</button></header><div class="modal-body">${body}</div></section></div>`;
+    root.querySelectorAll('[data-action="close-modal"]').forEach(button => {
+      button.addEventListener('click', event => {
+        if (button.classList.contains('modal-backdrop') && event.target !== button) return;
+        event.preventDefault();
+        event.stopPropagation();
+        closeModal();
+      });
+    });
   }
   function closeModal() { document.querySelector('#modal-root').innerHTML = ''; }
   function hiveForm(existing = null) {
