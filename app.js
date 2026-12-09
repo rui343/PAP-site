@@ -77,8 +77,13 @@
   const setTheme = theme => {
     data.settings.theme = theme === 'dark' ? 'dark' : 'light';
     document.documentElement.dataset.theme = data.settings.theme;
+    document.documentElement.style.colorScheme = data.settings.theme;
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', data.settings.theme === 'dark' ? '#101b16' : '#f6f7f3');
-    persist();
+    try {
+      localStorage.setItem(KEYS.settings, JSON.stringify(data.settings));
+    } catch {
+      notify('O tema foi aplicado, mas não ficou guardado pelo navegador.');
+    }
   };
   function updateChatDisclosure() {
     const disclosure = document.querySelector('#chat-disclaimer');
