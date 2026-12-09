@@ -1,4 +1,4 @@
-   Os dados de gestão ficam no navegador. As medições só são mostradas quando
+/*   Os dados de gestão ficam no navegador. As medições só são mostradas quando
    são recebidas de uma API configurada pelo utilizador. */
 (() => {
   'use strict';
@@ -921,3 +921,4 @@
   render();
   startPolling();
 })();
+
