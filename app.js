@@ -41,6 +41,10 @@
     measurements: readJSON(KEYS.measurements, []), photos: readJSON(KEYS.photos, []),
     settings: { theme: 'light', pollSeconds: 30, thresholds: {}, ...readJSON(KEYS.settings, {}) }
   };
+  const measurementsStorageKey = () => {
+    const userId = window.MAIAFirebase?.getCurrentUser?.()?.uid;
+    return userId ? `${KEYS.measurements}.${userId}` : KEYS.measurements;
+  };
   let view = 'home';
   let selectedHive = null;
   let selectedArticleId = null;
@@ -53,12 +57,13 @@
   let sensorState = 'unconfigured';
   let cameraState = 'unconfigured';
   let toastTimer = null;
+  let activeFirebaseUserId = null;
 
   const persist = () => {
     localStorage.setItem(KEYS.hives, JSON.stringify(data.hives));
     localStorage.setItem(KEYS.visits, JSON.stringify(data.visits));
     localStorage.setItem(KEYS.tasks, JSON.stringify(data.tasks));
-    localStorage.setItem(KEYS.measurements, JSON.stringify(data.measurements));
+    localStorage.setItem(measurementsStorageKey(), JSON.stringify(data.measurements));
     localStorage.setItem(KEYS.photos, JSON.stringify(data.photos));
     localStorage.setItem(KEYS.settings, JSON.stringify(data.settings));
   };
@@ -131,11 +136,13 @@
     } else {
       topbar.innerHTML = `<div class="topbar-inner">${logo()}<nav class="top-nav" id="top-nav">${navItems.map(([id, label]) => `<a href="#${id}" data-view="${id}" class="${view === id || (view === 'hive-detail' && id === 'hives') || (view === 'knowledge-article' && id === 'knowledge') ? 'active' : ''}">${label}</a>`).join('')}</nav><div class="top-tools"><button class="icon-button" data-action="theme-toggle" aria-label="Alternar tema">${icon(data.settings.theme === 'dark' ? 'sun' : 'moon')}</button><button class="button" data-view="home">Página inicial</button><button class="icon-button menu-button" data-action="menu" aria-label="Abrir menu">☰</button></div></div>`;
     }
+    const account = window.MAIAFirebase?.getCurrentUser?.();
+    if (account && view !== 'home') topbar.querySelector('.top-tools')?.insertAdjacentHTML('beforeend', `<span class="account-email" title="Conta Firebase">${esc(account.email || 'Conta MAIA')}</span><button class="button small" data-action="logout">Sair</button>`);
   }
   function renderHome() {
     return `<div class="landing">
       <section class="landing-hero" id="sobre">
-        <div class="landing-copy"><p class="eyebrow">Plataforma inteligente de gestão e monitorização de apiários</p><h1>Mais cuidado com as colmeias.<br><span>Mais visão do apiário.</span></h1><p>A MAIA reúne num só lugar as medições ambientais, o peso das colmeias, as imagens e o trabalho diário do apicultor.</p><div class="landing-actions"><button class="button primary" data-view="dashboard">Entrar no painel ${icon('arrow')}</button><a class="button outline" href="#funcionalidades">Conhecer funcionalidades</a></div><p class="landing-meta">Projeto de apicultura e tecnologia · Sem autenticação nesta versão</p></div>
+        <div class="landing-copy"><p class="eyebrow">Plataforma inteligente de gestão e monitorização de apiários</p><h1>Mais cuidado com as colmeias.<br><span>Mais visão do apiário.</span></h1><p>A MAIA reúne num só lugar as medições ambientais, o peso das colmeias, as imagens e o trabalho diário do apicultor.</p><div class="landing-actions"><button class="button primary" data-view="dashboard">Entrar no painel ${icon('arrow')}</button><a class="button outline" href="#funcionalidades">Conhecer funcionalidades</a></div><p class="landing-meta">Contas seguras e medições sincronizadas com Firebase</p></div>
         <div class="apiary-art" role="img" aria-label="Ilustração de apiário entre árvores e colmeias"><svg viewBox="0 0 600 400" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#b7d4a8"/><stop offset="1" stop-color="#e8d797"/></linearGradient><linearGradient id="hill" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7eae75"/><stop offset="1" stop-color="#426f4d"/></linearGradient></defs><rect x="8" y="12" width="584" height="374" rx="30" fill="url(#sky)"/><circle cx="475" cy="86" r="43" fill="#f5d679" opacity=".96"/><path d="M9 221c92-56 169-41 251 2 87-45 203-60 332-4v137H9V221Z" fill="#8cb580"/><path d="M9 263c110-46 213-10 293 14 95-39 194-33 290-5v104H9V263Z" fill="url(#hill)"/><path d="M55 274c22-92 78-125 123-134-4 67-38 123-123 134Z" fill="#315e43"/><path d="M68 257c26-64 57-91 98-112M529 267c-11-86-54-129-92-152 0 69 26 125 92 152Z" fill="#315e43"/><path d="M500 249c-16-69-44-104-77-133" stroke="#d4d3a1" stroke-width="5" fill="none"/><g transform="translate(205 174)"><path d="M17 53h130v102H17z" fill="#d49b3d"/><path d="M9 48h146v17H9zM16 79h132v13H16zM16 108h132v13H16z" fill="#f0c56a" stroke="#9b6726" stroke-width="3"/><path d="M50 155v20m64-20v20" stroke="#684a27" stroke-width="8" stroke-linecap="round"/><path d="M65 133h34v22H65z" fill="#704b28"/><path d="M72 142h20" stroke="#e2b75a" stroke-width="3"/></g><g transform="translate(374 218) scale(.68)"><path d="M17 53h130v102H17z" fill="#d49b3d"/><path d="M9 48h146v17H9zM16 79h132v13H16zM16 108h132v13H16z" fill="#f0c56a" stroke="#9b6726" stroke-width="3"/><path d="M50 155v20m64-20v20" stroke="#684a27" stroke-width="8" stroke-linecap="round"/><path d="M65 133h34v22H65z" fill="#704b28"/></g><g transform="translate(96 102)"><ellipse cx="18" cy="14" rx="10" ry="7" fill="#fff5d8" opacity=".9"/><ellipse cx="35" cy="14" rx="10" ry="7" fill="#fff5d8" opacity=".9"/><ellipse cx="27" cy="18" rx="13" ry="9" fill="#252f24"/><path d="M21 11v14m12-14v14" stroke="#edb745" stroke-width="4"/><path d="m27 8 4-6m-4 6-5-6" stroke="#252f24" stroke-width="2" stroke-linecap="round"/></g><g fill="#f4db8d"><circle cx="179" cy="300" r="4"/><circle cx="167" cy="316" r="3"/><circle cx="455" cy="303" r="4"/><circle cx="433" cy="323" r="3"/><circle cx="300" cy="279" r="3"/></g><rect x="8" y="12" width="584" height="374" rx="30" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="2"/></svg></div>
       </section>
       <section class="feature-section" id="funcionalidades"><div class="view-width"><p class="eyebrow">Uma visão completa do apiário</p><h2>As ferramentas do apicultor, ligadas entre si.</h2><p class="section-intro">Organiza a informação das colmeias, acompanha sensores e mantém o registo do trabalho realizado. O painel não inventa medições: os valores aparecem quando a fonte real estiver ligada.</p><div class="feature-grid">
@@ -290,7 +297,8 @@
   function renderSettings() {
     const s = data.settings, t = s.thresholds || {};
     return `${pageHead('Definições', 'Preferências, ligações e estado do sistema.')}
-      <div class="settings-grid"><section class="card settings-card"><h2>Aparência</h2><p>Escolhe um dos dois estilos. A preferência fica guardada neste navegador.</p><div class="theme-choices"><label class="theme-choice"><input type="radio" name="theme" value="light" ${s.theme === 'light' ? 'checked' : ''}><span class="theme-swatch"></span><span><strong>Claro</strong><small>Fundo claro e tons verdes</small></span></label><label class="theme-choice"><input type="radio" name="theme" value="dark" ${s.theme === 'dark' ? 'checked' : ''}><span class="theme-swatch dark"></span><span><strong>Escuro</strong><small>Fundo escuro e tons verdes</small></span></label></div></section>
+      <div class="settings-grid"><section class="card settings-card"><h2>Conta e Firebase</h2><p>A conta é gerida pelo Firebase Authentication. As medições recebidas são guardadas no Cloud Firestore e associadas a esta conta.</p><div class="system-list"><div class="system-item"><span>Conta ativa</span><strong>${esc(window.MAIAFirebase?.getCurrentUser?.()?.email || '—')}</strong></div><div class="system-item"><span>Cloud Firestore</span><strong>${esc(window.MAIAFirebase?.getDbStateLabel?.() || 'A verificar')}</strong></div></div><div class="form-actions" style="margin-top:14px"><button class="button" data-action="test-firebase">Testar ligação</button><button class="button danger" data-action="logout">Terminar sessão</button></div><p class="help-text" style="margin-top:10px">O nome das colmeias, visitas, tarefas e preferências continua guardado neste navegador nesta versão.</p></section>
+      <section class="card settings-card"><h2>Aparência</h2><p>Escolhe um dos dois estilos. A preferência fica guardada neste navegador.</p><div class="theme-choices"><label class="theme-choice"><input type="radio" name="theme" value="light" ${s.theme === 'light' ? 'checked' : ''}><span class="theme-swatch"></span><span><strong>Claro</strong><small>Fundo claro e tons verdes</small></span></label><label class="theme-choice"><input type="radio" name="theme" value="dark" ${s.theme === 'dark' ? 'checked' : ''}><span class="theme-swatch dark"></span><span><strong>Escuro</strong><small>Fundo escuro e tons verdes</small></span></label></div></section>
       <section class="card settings-card"><h2>Assistente de apicultura</h2><p>Para responder a perguntas fora dos guias locais, liga um serviço de IA através de um servidor seguro.</p><form id="assistant-settings-form" class="form-grid"><div class="field full"><label for="assistant-url">Endereço do serviço</label><input id="assistant-url" type="url" value="${esc(s.assistantUrl || '')}" placeholder="https://o-teu-servidor.pt/api/chat"><small>O servidor deve aceitar pedidos JSON com o histórico da conversa e devolver uma resposta. Tem de permitir CORS para o site.</small></div><div class="field full"><div class="notice"><span class="notice-icon">i</span><div><strong>Privacidade e segurança</strong><p>Ao ligar o serviço, a pergunta e as últimas mensagens do chat são enviadas para esse endereço. Usa apenas um servidor de confiança. A chave da IA deve ficar no servidor; nunca a coloques aqui nem no código do site. Podes apagar o endereço para desligar.</p></div></div></div><div class="field full form-actions"><button class="button primary" type="submit">Guardar ligação</button></div></form><details><summary>Formato esperado do serviço</summary><p class="help-text">A MAIA envia um pedido POST com <code>messages</code> e <code>question</code>. A resposta deve ser JSON com uma propriedade <code>answer</code> em texto. O serviço deve responder em HTTPS e guardar qualquer chave de IA apenas no servidor.</p></details></section>
       <section class="card settings-card"><h2>Fonte de medições</h2><p>URL de uma API que publique JSON com as leituras reais do Arduino/ESP32.</p><form id="sensor-settings-form" class="form-grid"><div class="field full"><label for="sensor-url">URL da API</label><input id="sensor-url" type="url" value="${esc(s.sensorUrl || '')}" placeholder="http://192.168.1.50/api/measurements"><small>A origem tem de permitir pedidos do site (CORS) e devolver os dados no formato indicado abaixo.</small></div><div class="field"><label for="poll-seconds">Intervalo de atualização (segundos)</label><input id="poll-seconds" type="number" min="10" max="3600" step="5" value="${Number(s.pollSeconds) || 30}"></div><div class="field form-actions" style="align-self:end"><button class="button primary" type="submit">Guardar ligação</button></div></form><details><summary>Formato esperado da API</summary><p class="help-text">Cada medição identifica a colmeia pelo identificador criado em Gestão de colmeias. Troca os valores null por leituras recolhidas pelos sensores.</p><pre class="code-block">{
   "measurements": [{
@@ -306,9 +314,9 @@
 }</pre></details></section>
       <section class="card settings-card"><h2>Câmara ESP32-CAM</h2><p>Indica o endereço de imagem MJPEG disponibilizado pelo firmware da câmara.</p><form id="camera-settings-form" class="form-grid"><div class="field full"><label for="camera-url">URL do stream</label><input id="camera-url" type="url" value="${esc(s.cameraUrl || '')}" placeholder="http://192.168.1.51:81/stream"><small>O caminho depende do modelo e do firmware. O endereço não é presumido.</small></div><div class="field full form-actions"><button class="button primary" type="submit">Guardar câmara</button></div></form></section>
       <section class="card settings-card"><h2>Limites de alerta</h2><p>Os limites ficam desativados até serem definidos pelo apicultor. Não são aplicados valores padrão.</p><form id="threshold-form" class="form-grid"><div class="field"><label for="temp-min">Temperatura mínima (°C)</label><input id="temp-min" type="number" step="0.1" value="${esc(t.tempMin ?? '')}" placeholder="Desativado"></div><div class="field"><label for="temp-max">Temperatura máxima (°C)</label><input id="temp-max" type="number" step="0.1" value="${esc(t.tempMax ?? '')}" placeholder="Desativado"></div><div class="field"><label for="hum-min">Humidade mínima (%)</label><input id="hum-min" type="number" step="0.1" value="${esc(t.humidityMin ?? '')}" placeholder="Desativado"></div><div class="field"><label for="hum-max">Humidade máxima (%)</label><input id="hum-max" type="number" step="0.1" value="${esc(t.humidityMax ?? '')}" placeholder="Desativado"></div><div class="field"><label for="weight-min">Peso mínimo (kg)</label><input id="weight-min" type="number" step="0.1" value="${esc(t.weightMin ?? '')}" placeholder="Desativado"></div><div class="field form-actions" style="align-self:end"><button class="button primary" type="submit">Guardar limites</button></div></form></section>
-      <section class="card settings-card"><h2>Estado do sistema</h2><p>Estado observado por esta aplicação.</p><div class="system-list"><div class="system-item"><span>Sensores</span><strong>${sensorState === 'connected' ? 'A receber dados' : sensorState === 'error' ? 'Sem resposta' : 'Não ligados'}</strong></div><div class="system-item"><span>ESP32-CAM</span><strong>${cameraState === 'connected' ? 'Stream disponível' : s.cameraUrl ? 'URL configurado; ligação pendente' : 'Não configurada'}</strong></div><div class="system-item"><span>Assistente de IA</span><strong>${s.assistantUrl ? 'URL guardado; ligação por confirmar' : 'Não ligado · base local ativa'}</strong></div><div class="system-item"><span>Base de dados online</span><strong>Não configurada</strong></div><div class="system-item"><span>Biblioteca apícola</span><strong>${knowledgeEntries().length} guias locais</strong></div><div class="system-item"><span>Armazenamento atual</span><strong>Neste navegador</strong></div><div class="system-item"><span>Compatibilidade</span><strong>HTML · CSS · JavaScript · GitHub Pages</strong></div></div><p class="help-text" style="margin-top:12px">O GitHub Pages publica ficheiros estáticos. Para sincronizar entre dispositivos será necessário ligar uma API/base de dados externa.</p></section>
+      <section class="card settings-card"><h2>Estado do sistema</h2><p>Estado observado por esta aplicação.</p><div class="system-list"><div class="system-item"><span>Sensores</span><strong>${sensorState === 'connected' ? 'A receber dados' : sensorState === 'error' ? 'Sem resposta' : 'Não ligados'}</strong></div><div class="system-item"><span>ESP32-CAM</span><strong>${cameraState === 'connected' ? 'Stream disponível' : s.cameraUrl ? 'URL configurado; ligação pendente' : 'Não configurada'}</strong></div><div class="system-item"><span>Assistente de IA</span><strong>${s.assistantUrl ? 'URL guardado; ligação por confirmar' : 'Não ligado · base local ativa'}</strong></div><div class="system-item"><span>Base de dados online</span><strong>${esc(window.MAIAFirebase?.getDbStateLabel?.() || 'Não configurada')}</strong></div><div class="system-item"><span>Biblioteca apícola</span><strong>${knowledgeEntries().length} guias locais</strong></div><div class="system-item"><span>Armazenamento atual</span><strong>Firebase (medições) · navegador (restantes dados)</strong></div><div class="system-item"><span>Compatibilidade</span><strong>HTML · CSS · JavaScript · GitHub Pages</strong></div></div><p class="help-text" style="margin-top:12px">O GitHub Pages publica ficheiros estáticos. A ligação ao Firebase usa os SDKs web e as regras de segurança do Firestore.</p></section>
       <section class="card settings-card"><h2>Dados e cópias de segurança</h2><p>Exporta ou importa os registos guardados neste navegador.</p><div style="display:flex;flex-wrap:wrap;gap:9px"><button class="button" data-action="export">${icon('export')} Exportar dados</button><label class="button" for="import-file">Importar cópia<input id="import-file" type="file" accept="application/json" hidden></label><button class="button danger" data-action="clear-local">Apagar dados locais</button></div></section>
-      <section class="card settings-card"><h2>Sobre a MAIA</h2><p>Plataforma Inteligente de Gestão e Monitorização de Apiários.</p><div class="system-list"><div class="system-item"><span>Projeto</span><strong>Apicultura e tecnologia</strong></div><div class="system-item"><span>Versão</span><strong>Protótipo funcional · 1.0</strong></div><div class="system-item"><span>PWA</span><strong>Preparada para evolução futura</strong></div><div class="system-item"><span>Autenticação por email</span><strong>Não implementada</strong></div></div></section></div>`;
+      <section class="card settings-card"><h2>Sobre a MAIA</h2><p>Plataforma Inteligente de Gestão e Monitorização de Apiários.</p><div class="system-list"><div class="system-item"><span>Projeto</span><strong>Apicultura e tecnologia</strong></div><div class="system-item"><span>Versão</span><strong>Protótipo funcional · 1.1</strong></div><div class="system-item"><span>PWA</span><strong>Preparada para evolução futura</strong></div><div class="system-item"><span>Autenticação</span><strong>Firebase Authentication</strong></div></div></section></div>`;
   }
 
   function knowledgeEntries() { return Array.isArray(window.MAIA_KNOWLEDGE) ? window.MAIA_KNOWLEDGE : []; }
@@ -440,6 +448,8 @@
   }
   function finiteOrNull(value) { return value === null || value === undefined || value === '' || !Number.isFinite(Number(value)) ? null : Number(value); }
   async function syncMeasurements(silent = false) {
+    const firebase = window.MAIAFirebase;
+    if (!firebase?.isConfigured?.() || !firebase.getCurrentUser?.()) return;
     const url = data.settings.sensorUrl;
     if (!url) { sensorState = 'unconfigured'; return; }
     const wasConnected = sensorState === 'connected';
@@ -451,6 +461,7 @@
       const incoming = Array.isArray(payload.measurements) ? payload.measurements : (payload.hiveId || payload.hive ? [payload] : []);
       if (!incoming.length) throw new Error('A resposta não contém uma lista "measurements".');
       let added = 0, changed = false;
+      const newForCloud = [];
       for (const raw of incoming) {
         const item = parseSensorItem(raw);
         if (!item) continue;
@@ -459,11 +470,15 @@
         if (previousIndex >= 0) {
           const previous = data.measurements[previousIndex];
           const replacement = { ...item, id: previous.id };
-          if (JSON.stringify(previous) !== JSON.stringify(replacement)) changed = true;
+          if (JSON.stringify(previous) !== JSON.stringify(replacement)) { changed = true; newForCloud.push(item); }
           data.measurements[previousIndex] = replacement;
-        } else { data.measurements.push(item); added++; changed = true; }
+        } else { data.measurements.push(item); added++; changed = true; newForCloud.push(item); }
       }
       data.measurements = data.measurements.sort((a,b) => new Date(a.measuredAt) - new Date(b.measuredAt)).slice(-4000);
+      if (newForCloud.length) {
+        try { await firebase.saveMeasurements(newForCloud); }
+        catch (error) { notify(`Leituras recebidas, mas não guardadas no Firebase: ${error.message}`); }
+      }
       persist(); sensorState = 'connected';
       if (!silent) notify(added ? `${added} medição${added === 1 ? '' : 'ões'} recebida${added === 1 ? '' : 's'}.` : 'Dados sincronizados; sem novas medições.');
       const editing = document.activeElement?.matches('input,select,textarea');
@@ -477,6 +492,7 @@
   }
   function startPolling() {
     clearInterval(pollTimer);
+    if (!window.MAIAFirebase?.isConfigured?.() || !window.MAIAFirebase.getCurrentUser?.()) { sensorState = 'unconfigured'; return; }
     if (data.settings.sensorUrl) {
       syncMeasurements(true);
       pollTimer = setInterval(() => syncMeasurements(true), Math.max(10, Number(data.settings.pollSeconds) || 30) * 1000);
@@ -535,6 +551,12 @@
       if (action === 'delete-visit' && confirm('Eliminar este registo de visita?')) { data.visits = data.visits.filter(v => v.id !== id); persist(); render(); notify('Visita eliminada.'); }
       if (action === 'delete-photo' && confirm('Eliminar esta fotografia guardada?')) { data.photos = data.photos.filter(p => p.id !== id); persist(); render(); notify('Fotografia eliminada.'); }
       if (action === 'export') exportData();
+      if (action === 'logout') await window.MAIAFirebase?.signOut?.();
+      if (action === 'test-firebase') {
+        try { await window.MAIAFirebase?.testConnection?.(); notify('Ligação ao Cloud Firestore confirmada.'); }
+        catch (error) { notify(`Não foi possível ligar ao Firestore: ${error.message}`); }
+        if (view === 'settings') render();
+      }
       if (action === 'clear-local' && confirm('Apagar colmeias, tarefas, visitas, medições, fotografias e definições guardadas neste navegador?')) { Object.values(KEYS).forEach(k => localStorage.removeItem(k)); location.reload(); }
     }));
 
@@ -928,8 +950,36 @@
   document.querySelectorAll('[data-chat-suggestion]').forEach(button => button.addEventListener('click', () => sendChat(button.dataset.chatSuggestion)));
 
   document.addEventListener('keydown', event => { if (event.key === 'Escape') closeModal(); });
+  async function applyFirebaseUser(user) {
+    if (!user) {
+      activeFirebaseUserId = null;
+      clearInterval(pollTimer); pollTimer = null;
+      sensorState = 'unconfigured';
+      data.measurements = [];
+      return;
+    }
+    if (activeFirebaseUserId === user.uid) return;
+    activeFirebaseUserId = user.uid;
+    try {
+      const cached = readJSON(`${KEYS.measurements}.${user.uid}`, []);
+      const cloud = await window.MAIAFirebase.getMeasurements(4000);
+      const byKey = new Map();
+      for (const item of [...cached, ...cloud]) byKey.set(`${item.hiveId}|${item.measuredAt}`, item);
+      data.measurements = [...byKey.values()].sort((a,b) => new Date(a.measuredAt) - new Date(b.measuredAt)).slice(-4000);
+      persist();
+    } catch (error) {
+      data.measurements = readJSON(`${KEYS.measurements}.${user.uid}`, []);
+      notify(`Não foi possível carregar medições do Firebase: ${error.message}`);
+    }
+    view = 'dashboard';
+    render();
+    startPolling();
+  }
+  window.addEventListener('maia:auth-state', event => { void applyFirebaseUser(event.detail?.user || null); });
+  window.MAIAFirebaseReady?.then(firebase => {
+    if (firebase?.getCurrentUser?.()) void applyFirebaseUser(firebase.getCurrentUser());
+  });
   document.documentElement.dataset.theme = data.settings.theme;
   render();
-  startPolling();
 })();
 
