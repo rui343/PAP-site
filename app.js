@@ -39,7 +39,7 @@
   const data = {
     hives: readJSON(KEYS.hives, []), visits: readJSON(KEYS.visits, []), tasks: readJSON(KEYS.tasks, []),
     measurements: readJSON(KEYS.measurements, []), photos: readJSON(KEYS.photos, []),
-    settings: { theme: 'light', pollSeconds: 30, thresholds: {}, ...readJSON(KEYS.settings, {}) }
+    settings: { theme: 'light', pollSeconds: 30, thresholds: {}, ipmaLocation: '', ...readJSON(KEYS.settings, {}) }
   };
   const measurementsStorageKey = () => {
     const userId = window.MAIAFirebase?.getCurrentUser?.()?.uid;
@@ -60,6 +60,9 @@
   let activeFirebaseUserId = null;
   let entryRequested = false;
   let hadSignedInSession = false;
+  let ipmaCatalogPromise = null;
+  let ipmaRequestId = 0;
+  const ipmaForecastCache = new Map();
 
   const persist = () => {
     localStorage.setItem(KEYS.hives, JSON.stringify(data.hives));
@@ -123,6 +126,112 @@
     ...data.visits.map(v => ({ type: 'Visita', title: v.type || 'Visita', text: v.notes, hiveId: v.hiveId, date: v.date })),
     ...data.tasks.map(t => ({ type: t.done ? 'Tarefa concluída' : 'Tarefa', title: t.title, text: t.done ? 'Concluída' : 'Por concluir', hiveId: t.hiveId, date: t.dueDate }))
   ].sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
+
+  async function getIpmaJson(url) {
+    const response = await fetch(url, { cache: 'no-store', headers: { Accept: 'application/json' } });
+    if (!response.ok) throw new Error(`O IPMA respondeu com o estado ${response.status}.`);
+    return response.json();
+  }
+
+  async function loadIpmaForecast(force = false) {
+    const select = document.querySelector('#ipma-place');
+    const status = document.querySelector('#ipma-status');
+    const forecastRoot = document.querySelector('#ipma-forecast');
+    const updated = document.querySelector('#ipma-updated');
+    if (!select || !status || !forecastRoot) return;
+
+    const requestId = ++ipmaRequestId;
+    status.textContent = 'A carregar localidades do IPMA…';
+    if (updated) updated.textContent = '';
+
+    try {
+      if (!ipmaCatalogPromise) {
+        ipmaCatalogPromise = Promise.all([
+          getIpmaJson('https://api.ipma.pt/open-data/distrits-islands.json'),
+          getIpmaJson('https://api.ipma.pt/open-data/weather-type-classe.json')
+        ]).then(([locationsResponse, typesResponse]) => {
+          const places = (locationsResponse.data || [])
+            .filter(place => place.globalIdLocal && place.local)
+            .sort((a, b) => a.local.localeCompare(b.local, 'pt-PT'));
+          const weatherTypes = new Map((typesResponse.data || [])
+            .map(item => [Number(item.idWeatherType), item.descWeatherTypePT]));
+          if (!places.length) throw new Error('A lista de localidades está vazia.');
+          return { places, weatherTypes };
+        }).catch(error => {
+          ipmaCatalogPromise = null;
+          throw error;
+        });
+      }
+
+      const catalog = await ipmaCatalogPromise;
+      if (requestId !== ipmaRequestId || !document.querySelector('#ipma-place')) return;
+
+      const savedLocation = String(data.settings.ipmaLocation || '');
+      select.innerHTML = `<option value="">Escolhe a localidade do apiário…</option>${catalog.places.map(place => `<option value="${Number(place.globalIdLocal)}">${esc(place.local)}</option>`).join('')}`;
+      select.disabled = false;
+      if (catalog.places.some(place => String(place.globalIdLocal) === savedLocation)) select.value = savedLocation;
+
+      const place = catalog.places.find(item => String(item.globalIdLocal) === select.value);
+      if (!place) {
+        status.textContent = 'Escolhe a localidade mais próxima do apiário para consultar a previsão.';
+        forecastRoot.innerHTML = '';
+        return;
+      }
+
+      status.textContent = `A consultar a previsão para ${place.local}…`;
+      const placeId = String(place.globalIdLocal);
+      const cached = ipmaForecastCache.get(placeId);
+      let forecast;
+      if (!force && cached && cached.expiresAt > Date.now()) {
+        forecast = cached.data;
+      } else {
+        forecast = await getIpmaJson(`https://api.ipma.pt/open-data/forecast/meteorology/cities/daily/${Number(place.globalIdLocal)}.json`);
+        ipmaForecastCache.set(placeId, { data: forecast, expiresAt: Date.now() + 15 * 60 * 1000 });
+      }
+      if (requestId !== ipmaRequestId) return;
+
+      const days = (forecast.data || []).slice()
+        .sort((a, b) => String(a.forecastDate).localeCompare(String(b.forecastDate)))
+        .slice(0, 5);
+      if (!days.length) throw new Error('A previsão não está disponível.');
+
+      forecastRoot.innerHTML = days.map(day => {
+        const date = new Date(`${day.forecastDate}T12:00:00`);
+        const dateLabel = Number.isNaN(date.getTime())
+          ? day.forecastDate
+          : date.toLocaleDateString('pt-PT', { weekday: 'short', day: 'numeric', month: 'short' });
+        const min = day.tMin == null ? '—' : `${num(day.tMin, 0)}°`;
+        const max = day.tMax == null ? '—' : `${num(day.tMax, 0)}°`;
+        const weatherName = catalog.weatherTypes.get(Number(day.idWeatherType)) || 'Sem descrição';
+        const rain = day.precipitaProb ?? day.probPrecipita;
+        const rainLabel = rain == null || !Number.isFinite(Number(rain)) ? '—' : `${num(rain, 0)}%`;
+        return `<article class="ipma-day"><p class="ipma-day-date">${esc(dateLabel)}</p><strong class="ipma-day-temp">${esc(min)} <span>/</span> ${esc(max)}</strong><p class="ipma-day-description">${esc(weatherName)}</p><small>Probabilidade de chuva: ${esc(rainLabel)}</small><small>Vento: ${esc(day.predWindDir || '—')}</small></article>`;
+      }).join('');
+
+      status.textContent = `Previsão diária do IPMA para ${place.local}.`;
+      if (updated && forecast.dataUpdate) {
+        const updateDate = new Date(forecast.dataUpdate);
+        updated.textContent = Number.isNaN(updateDate.getTime())
+          ? ''
+          : ` · Atualizada ${updateDate.toLocaleString('pt-PT', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}`;
+      }
+    } catch (error) {
+      if (requestId !== ipmaRequestId) return;
+      status.textContent = 'Não foi possível obter dados do IPMA neste momento. Verifica a ligação e tenta atualizar.';
+      forecastRoot.innerHTML = '';
+    }
+  }
+
+  function renderIpmaWidget() {
+    return `<section class="card ipma-widget" aria-labelledby="ipma-heading">
+      <div class="ipma-head"><div><p class="eyebrow">Previsão meteorológica</p><h2 id="ipma-heading">Tempo perto do apiário</h2><p>Previsão oficial do IPMA para a localidade que escolheres.</p></div>
+        <div class="ipma-controls"><label for="ipma-place">Localidade do apiário<select id="ipma-place" disabled><option value="">A carregar localidades…</option></select></label><button class="button small" type="button" data-action="ipma-refresh">Atualizar</button></div>
+      </div>
+      <p class="ipma-status" id="ipma-status" role="status" aria-live="polite">A carregar dados meteorológicos…</p>
+      <div class="ipma-forecast" id="ipma-forecast"></div>
+      <p class="ipma-source">Fonte: <a href="https://api.ipma.pt/open-data/" target="_blank" rel="noopener noreferrer">IPMA</a> · Previsão diária para ajudar a planear o trabalho; não substitui as medições dentro da colmeia.<span id="ipma-updated"></span></p>
+    </section>`;
+  }
 
   function logo() {
     return `<a class="brand" href="#" data-view="home" aria-label="MAIA, página inicial"><span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m12 2.8 7.8 4.5v9L12 20.8l-7.8-4.5v-9L12 2.8Z"/><path d="m8.5 9.2 3.5-2 3.5 2v4l-3.5 2-3.5-2v-4Z" fill="currentColor"/></svg></span><span>MAIA</span></a>`;
@@ -220,6 +329,7 @@
     const apiaryStatus = !data.hives.length ? 'Sem colmeias registadas' : sensorState === 'connected' ? 'A receber medições' : sensorState === 'error' ? 'Sem resposta dos sensores' : 'À espera de ligação dos sensores';
     return `${pageHead('Painel principal', 'Resumo do estado dos apiários e da atividade recente.', `<button class="button" data-action="sync">${icon('refresh')} Atualizar dados</button>`)}
       <div class="card status-summary"><span class="stat-icon">${icon('bee')}</span><div><strong>Estado geral do apiário</strong><small>${apiaryStatus} · o estado reflete apenas a ligação e os dados recebidos.</small></div><i class="dot ${sensorState === 'connected' ? 'ok' : sensorState === 'error' ? 'error' : ''}"></i></div>
+      ${renderIpmaWidget()}
       ${sensorState === 'connected' ? '' : `<div class="notice"><span class="notice-icon">i</span><div><strong>Ligação aos sensores ainda não configurada</strong><p>Os indicadores ficam vazios até receberem medições reais. Configura a API em Definições.</p></div><button class="button small" data-view="settings">Configurar</button></div>`}
       <div class="grid stats-grid" style="margin-top:15px">${statCard('Total de colmeias', data.hives.length, 'Registadas neste navegador', 'hive')}${statCard('Temperatura média', t == null ? '<span class="data-empty">Sem dados</span>' : `${num(t)}<small> °C</small>`, 'Média das leituras mais recentes', 'temp', true)}${statCard('Humidade média', h == null ? '<span class="data-empty">Sem dados</span>' : `${num(h)}<small> %</small>`, 'Média das leituras mais recentes', 'drop')}${statCard('Peso médio registado', w == null ? '<span class="data-empty">Sem dados</span>' : `${num(w)}<small> kg</small>`, 'Apenas colmeias com leitura de peso', 'weight', true)}</div>
       <div class="section-row"><div><h2>Evolução das medições</h2><p>Gráficos construídos apenas com dados recebidos.</p></div><button class="section-action" data-view="monitoring">Ver monitorização →</button></div>
@@ -405,6 +515,7 @@
     bindCameraStream();
     setTheme(data.settings.theme);
     updateChatDisclosure();
+    if (view === 'dashboard') void loadIpmaForecast();
   }
 
   function openModal(title, subtitle, body) {
@@ -560,6 +671,7 @@
       if (action === 'edit-hive') hiveForm(hiveFor(id));
       if (action === 'delete-hive' && confirm(`Eliminar a colmeia ${id}? Os registos associados não serão apagados.`)) { data.hives = data.hives.filter(h => h.identifier !== id); persist(); view = 'hives'; render(); notify('Colmeia eliminada.'); }
       if (action === 'close-modal') closeModal();
+      if (action === 'ipma-refresh') void loadIpmaForecast(true);
       if (action === 'sync') await syncMeasurements(false);
       if (action === 'toggle-task') { const task = data.tasks.find(t => t.id === id); if (task) task.done = !task.done; persist(); render(); }
       if (action === 'delete-task' && confirm('Eliminar esta tarefa?')) { data.tasks = data.tasks.filter(t => t.id !== id); persist(); render(); notify('Tarefa eliminada.'); }
@@ -576,6 +688,11 @@
     }));
 
     document.querySelector('#monitor-hive')?.addEventListener('change', event => { selectedHive = event.target.value || null; render(); });
+    document.querySelector('#ipma-place')?.addEventListener('change', event => {
+      data.settings.ipmaLocation = event.target.value;
+      persist();
+      void loadIpmaForecast(true);
+    });
     document.querySelector('#knowledge-search')?.addEventListener('input', event => {
       knowledgeQuery = event.target.value;
       const results = document.querySelector('#knowledge-results');
