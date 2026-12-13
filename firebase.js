@@ -1,12 +1,12 @@
 // Autenticação de contas e armazenamento das medições da MAIA no Cloud Firestore.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import {
-  createUserWithEmailAndPassword, getAuth, onAuthStateChanged,
+  createUserWithEmailAndPassword, getAuth, onAuthStateChanged, updateProfile,
   sendPasswordResetEmail, signInWithEmailAndPassword, signOut
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import {
   collection, doc, getDoc, getDocs, getFirestore, limit, orderBy,
-  query, serverTimestamp, writeBatch
+  query, serverTimestamp, setDoc, writeBatch
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 import { firebaseConfig } from './firebase-config.js';
 
@@ -17,6 +17,11 @@ export function initializeMAIAFirebase() {
   const passwordInput = document.querySelector('#auth-password');
   const confirmInput = document.querySelector('#auth-confirm');
   const confirmWrap = document.querySelector('#auth-confirm-wrap');
+  const profileWrap = document.querySelector('#auth-profile-wrap');
+  const nameInput = document.querySelector('#auth-name');
+  const phoneInput = document.querySelector('#auth-phone');
+  const apiaryNameInput = document.querySelector('#auth-apiary-name');
+  const apiaryLocationInput = document.querySelector('#auth-apiary-location');
   const status = document.querySelector('#auth-status');
   const submit = document.querySelector('#auth-submit');
   const loginMode = document.querySelector('#auth-mode-login');
@@ -43,6 +48,8 @@ export function initializeMAIAFirebase() {
     submit.textContent = registering ? 'Criar conta' : 'Iniciar sessão';
     loginMode.classList.toggle('active', !registering);
     registerMode.classList.toggle('active', registering);
+    profileWrap.hidden = !registering;
+    nameInput.required = registering;
     confirmWrap.hidden = !registering;
     confirmInput.required = registering;
     passwordInput.autocomplete = registering ? 'new-password' : 'current-password';
@@ -132,6 +139,12 @@ export function initializeMAIAFirebase() {
     if (submit.disabled) return;
     const email = emailInput.value.trim();
     const password = passwordInput.value;
+    const fullName = nameInput.value.trim();
+    if (mode === 'register' && !fullName) {
+      message('Indica o teu nome completo para criar a conta.', 'error');
+      nameInput.focus();
+      return;
+    }
     if (mode === 'register' && password !== confirmInput.value) {
       message('As palavras-passe não coincidem.', 'error');
       confirmInput.focus();
@@ -140,8 +153,30 @@ export function initializeMAIAFirebase() {
     submit.disabled = true;
     message(mode === 'register' ? 'A criar a conta…' : 'A iniciar sessão…');
     try {
-      if (mode === 'register') await createUserWithEmailAndPassword(auth, email, password);
-      else await signInWithEmailAndPassword(auth, email, password);
+      if (mode === 'register') {
+        const credential = await createUserWithEmailAndPassword(auth, email, password);
+        const profile = {
+          fullName,
+          phone: phoneInput.value.trim(),
+          apiaryName: apiaryNameInput.value.trim(),
+          apiaryLocation: apiaryLocationInput.value.trim()
+        };
+        await updateProfile(credential.user, { displayName: fullName });
+        try {
+          await setDoc(doc(db, 'users', credential.user.uid), {
+            profile,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp()
+          }, { merge: true });
+          dbState = 'online';
+        } catch (profileError) {
+          dbState = 'error';
+          message('A conta foi criada, mas não foi possível guardar os dados do perfil no Firestore. Verifica as regras da base de dados.', 'error');
+          console.error('Erro ao guardar o perfil MAIA:', profileError);
+        }
+      } else {
+        await signInWithEmailAndPassword(auth, email, password);
+      }
     } catch (error) { message(friendlyError(error), 'error'); }
     finally { submit.disabled = false; }
   });
