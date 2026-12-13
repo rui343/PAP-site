@@ -58,6 +58,8 @@
   let cameraState = 'unconfigured';
   let toastTimer = null;
   let activeFirebaseUserId = null;
+  let entryRequested = false;
+  let hadSignedInSession = false;
 
   const persist = () => {
     localStorage.setItem(KEYS.hives, JSON.stringify(data.hives));
@@ -132,7 +134,7 @@
   function renderTopbar() {
     const topbar = document.querySelector('#topbar');
     if (view === 'home') {
-      topbar.innerHTML = `<div class="topbar-inner">${logo()}<nav class="top-nav" id="top-nav"><a href="#funcionalidades">Funcionalidades</a><a href="#sobre">Sobre a MAIA</a></nav><div class="top-tools"><button class="icon-button" data-action="theme-toggle" aria-label="Alternar tema">${icon(data.settings.theme === 'dark' ? 'sun' : 'moon')}</button><button class="button primary" data-view="dashboard">Entrar no painel ${icon('arrow')}</button><button class="icon-button menu-button" data-action="menu" aria-label="Abrir menu">☰</button></div></div>`;
+      topbar.innerHTML = `<div class="topbar-inner">${logo()}<nav class="top-nav" id="top-nav"><a href="#funcionalidades">Funcionalidades</a><a href="#sobre">Sobre a MAIA</a></nav><div class="top-tools"><button class="icon-button" data-action="theme-toggle" aria-label="Alternar tema">${icon(data.settings.theme === 'dark' ? 'sun' : 'moon')}</button><button class="button primary" data-action="show-auth">Entrar ${icon('arrow')}</button><button class="icon-button menu-button" data-action="menu" aria-label="Abrir menu">☰</button></div></div>`;
     } else {
       topbar.innerHTML = `<div class="topbar-inner">${logo()}<nav class="top-nav" id="top-nav">${navItems.map(([id, label]) => `<a href="#${id}" data-view="${id}" class="${view === id || (view === 'hive-detail' && id === 'hives') || (view === 'knowledge-article' && id === 'knowledge') ? 'active' : ''}">${label}</a>`).join('')}</nav><div class="top-tools"><button class="icon-button" data-action="theme-toggle" aria-label="Alternar tema">${icon(data.settings.theme === 'dark' ? 'sun' : 'moon')}</button><button class="button" data-view="home">Página inicial</button><button class="icon-button menu-button" data-action="menu" aria-label="Abrir menu">☰</button></div></div>`;
     }
@@ -142,7 +144,7 @@
   function renderHome() {
     return `<div class="landing">
       <section class="landing-hero" id="sobre">
-        <div class="landing-copy"><p class="eyebrow">Plataforma inteligente de gestão e monitorização de apiários</p><h1>Mais cuidado com as colmeias.<br><span>Mais visão do apiário.</span></h1><p>A MAIA reúne num só lugar as medições ambientais, o peso das colmeias, as imagens e o trabalho diário do apicultor.</p><div class="landing-actions"><button class="button primary" data-view="dashboard">Entrar no painel ${icon('arrow')}</button><a class="button outline" href="#funcionalidades">Conhecer funcionalidades</a></div><p class="landing-meta">Contas seguras e medições sincronizadas com Firebase</p></div>
+        <div class="landing-copy"><p class="eyebrow">Plataforma inteligente de gestão e monitorização de apiários</p><h1>Mais cuidado com as colmeias.<br><span>Mais visão do apiário.</span></h1><p>A MAIA reúne num só lugar as medições ambientais, o peso das colmeias, as imagens e o trabalho diário do apicultor.</p><div class="landing-actions"><button class="button primary" data-action="show-auth">Entrar ${icon('arrow')}</button><a class="button outline" href="#funcionalidades">Conhecer funcionalidades</a></div><p class="landing-meta">Contas seguras e medições sincronizadas com Firebase</p></div>
         <div class="apiary-art" role="img" aria-label="Ilustração de apiário entre árvores e colmeias"><svg viewBox="0 0 600 400" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#b7d4a8"/><stop offset="1" stop-color="#e8d797"/></linearGradient><linearGradient id="hill" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7eae75"/><stop offset="1" stop-color="#426f4d"/></linearGradient></defs><rect x="8" y="12" width="584" height="374" rx="30" fill="url(#sky)"/><circle cx="475" cy="86" r="43" fill="#f5d679" opacity=".96"/><path d="M9 221c92-56 169-41 251 2 87-45 203-60 332-4v137H9V221Z" fill="#8cb580"/><path d="M9 263c110-46 213-10 293 14 95-39 194-33 290-5v104H9V263Z" fill="url(#hill)"/><path d="M55 274c22-92 78-125 123-134-4 67-38 123-123 134Z" fill="#315e43"/><path d="M68 257c26-64 57-91 98-112M529 267c-11-86-54-129-92-152 0 69 26 125 92 152Z" fill="#315e43"/><path d="M500 249c-16-69-44-104-77-133" stroke="#d4d3a1" stroke-width="5" fill="none"/><g transform="translate(205 174)"><path d="M17 53h130v102H17z" fill="#d49b3d"/><path d="M9 48h146v17H9zM16 79h132v13H16zM16 108h132v13H16z" fill="#f0c56a" stroke="#9b6726" stroke-width="3"/><path d="M50 155v20m64-20v20" stroke="#684a27" stroke-width="8" stroke-linecap="round"/><path d="M65 133h34v22H65z" fill="#704b28"/><path d="M72 142h20" stroke="#e2b75a" stroke-width="3"/></g><g transform="translate(374 218) scale(.68)"><path d="M17 53h130v102H17z" fill="#d49b3d"/><path d="M9 48h146v17H9zM16 79h132v13H16zM16 108h132v13H16z" fill="#f0c56a" stroke="#9b6726" stroke-width="3"/><path d="M50 155v20m64-20v20" stroke="#684a27" stroke-width="8" stroke-linecap="round"/><path d="M65 133h34v22H65z" fill="#704b28"/></g><g transform="translate(96 102)"><ellipse cx="18" cy="14" rx="10" ry="7" fill="#fff5d8" opacity=".9"/><ellipse cx="35" cy="14" rx="10" ry="7" fill="#fff5d8" opacity=".9"/><ellipse cx="27" cy="18" rx="13" ry="9" fill="#252f24"/><path d="M21 11v14m12-14v14" stroke="#edb745" stroke-width="4"/><path d="m27 8 4-6m-4 6-5-6" stroke="#252f24" stroke-width="2" stroke-linecap="round"/></g><g fill="#f4db8d"><circle cx="179" cy="300" r="4"/><circle cx="167" cy="316" r="3"/><circle cx="455" cy="303" r="4"/><circle cx="433" cy="323" r="3"/><circle cx="300" cy="279" r="3"/></g><rect x="8" y="12" width="584" height="374" rx="30" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="2"/></svg></div>
       </section>
       <section class="feature-section" id="funcionalidades"><div class="view-width"><p class="eyebrow">Uma visão completa do apiário</p><h2>As ferramentas do apicultor, ligadas entre si.</h2><p class="section-intro">Organiza a informação das colmeias, acompanha sensores e mantém o registo do trabalho realizado. O painel não inventa medições: os valores aparecem quando a fonte real estiver ligada.</p><div class="feature-grid">
@@ -528,6 +530,19 @@
     document.querySelectorAll('[data-action]').forEach(el => el.addEventListener('click', async event => {
       event.preventDefault();
       const action = el.dataset.action, id = el.dataset.id;
+      if (action === 'show-auth') {
+        entryRequested = true;
+        const user = window.MAIAFirebase?.getCurrentUser?.();
+        if (user) {
+          document.documentElement.dataset.authScreen = 'closed';
+          view = 'dashboard';
+          render();
+          startPolling();
+        } else {
+          document.documentElement.dataset.authScreen = 'open';
+          document.querySelector('#auth-email')?.focus({ preventScroll: true });
+        }
+      }
       if (action === 'menu') document.querySelector('#top-nav')?.classList.toggle('open');
       if (action === 'theme-toggle') {
   setTheme(data.settings.theme === 'light' ? 'dark' : 'light');
@@ -952,32 +967,64 @@
   document.addEventListener('keydown', event => { if (event.key === 'Escape') closeModal(); });
   async function applyFirebaseUser(user) {
     if (!user) {
+      const sessionEnded = hadSignedInSession;
+      hadSignedInSession = false;
       activeFirebaseUserId = null;
-      clearInterval(pollTimer); pollTimer = null;
+      clearInterval(pollTimer);
+      pollTimer = null;
       sensorState = 'unconfigured';
       data.measurements = [];
+
+      if (sessionEnded) {
+        entryRequested = false;
+        view = 'home';
+        document.documentElement.dataset.authScreen = 'closed';
+        render();
+      }
       return;
     }
+
+    hadSignedInSession = true;
     if (activeFirebaseUserId === user.uid) return;
+
     activeFirebaseUserId = user.uid;
+
     try {
       const cached = readJSON(`${KEYS.measurements}.${user.uid}`, []);
       const cloud = await window.MAIAFirebase.getMeasurements(4000);
       const byKey = new Map();
-      for (const item of [...cached, ...cloud]) byKey.set(`${item.hiveId}|${item.measuredAt}`, item);
-      data.measurements = [...byKey.values()].sort((a,b) => new Date(a.measuredAt) - new Date(b.measuredAt)).slice(-4000);
+
+      for (const item of [...cached, ...cloud]) {
+        byKey.set(`${item.hiveId}|${item.measuredAt}`, item);
+      }
+
+      data.measurements = [...byKey.values()]
+        .sort((a, b) => new Date(a.measuredAt) - new Date(b.measuredAt))
+        .slice(-4000);
+
       persist();
     } catch (error) {
       data.measurements = readJSON(`${KEYS.measurements}.${user.uid}`, []);
       notify(`Não foi possível carregar medições do Firebase: ${error.message}`);
     }
-    view = 'dashboard';
-    render();
-    startPolling();
+
+    if (entryRequested) {
+      document.documentElement.dataset.authScreen = 'closed';
+      view = 'dashboard';
+      render();
+      startPolling();
+    }
   }
   window.addEventListener('maia:auth-state', event => { void applyFirebaseUser(event.detail?.user || null); });
   window.MAIAFirebaseReady?.then(firebase => {
     if (firebase?.getCurrentUser?.()) void applyFirebaseUser(firebase.getCurrentUser());
+  });
+  document.querySelector('#auth-back')?.addEventListener('click', () => {
+    entryRequested = false;
+    document.documentElement.dataset.authScreen = 'closed';
+    view = 'home';
+    render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   });
   document.documentElement.dataset.theme = data.settings.theme;
   render();
