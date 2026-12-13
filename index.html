@@ -18,6 +18,13 @@
       <p class="auth-intro">Acede ao painel e às medições das tuas colmeias.</p>
       <div class="auth-mode" role="group" aria-label="Tipo de acesso"><button id="auth-mode-login" class="active" type="button">Iniciar sessão</button><button id="auth-mode-register" type="button">Criar conta</button></div>
       <form id="auth-form" class="auth-form">
+        <div class="auth-profile-wrap" id="auth-profile-wrap" hidden>
+          <p class="auth-section-title">Informações do apicultor</p>
+          <label for="auth-name">Nome completo *</label><input id="auth-name" type="text" autocomplete="name" maxlength="100" placeholder="O teu nome">
+          <label for="auth-phone">Telefone</label><input id="auth-phone" type="tel" autocomplete="tel" maxlength="30" placeholder="Opcional">
+          <label for="auth-apiary-name">Nome do apiário</label><input id="auth-apiary-name" type="text" maxlength="100" placeholder="Ex.: Apiário da Serra (opcional)">
+          <label for="auth-apiary-location">Localização do apiário</label><input id="auth-apiary-location" type="text" autocomplete="address-level2" maxlength="120" placeholder="Localidade ou concelho (opcional)">
+        </div>
         <label for="auth-email">Email</label><input id="auth-email" type="email" autocomplete="email" required maxlength="254" placeholder="nome@exemplo.pt">
         <label for="auth-password">Palavra-passe</label><input id="auth-password" type="password" autocomplete="current-password" required minlength="6" placeholder="Mínimo de 6 caracteres">
         <div class="auth-confirm-wrap" id="auth-confirm-wrap" hidden><label for="auth-confirm">Confirmar palavra-passe</label><input id="auth-confirm" type="password" autocomplete="new-password" minlength="6" placeholder="Repete a palavra-passe"></div>
