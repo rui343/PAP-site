@@ -9,6 +9,24 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <section class="auth-screen" id="auth-screen" aria-labelledby="auth-title">
+    <div class="auth-card">
+      <a class="brand auth-brand" href="#" aria-label="MAIA"><span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m12 2.8 7.8 4.5v9L12 20.8l-7.8-4.5v-9L12 2.8Z"/><path d="m8.5 9.2 3.5-2 3.5 2v4l-3.5 2-3.5-2v-4Z" fill="currentColor"/></svg></span><span>MAIA</span></a>
+      <p class="eyebrow">Gestão inteligente de apiários</p>
+      <h1 id="auth-title">Entra na tua conta</h1>
+      <p class="auth-intro">Acede ao painel e às medições das tuas colmeias.</p>
+      <div class="auth-mode" role="group" aria-label="Tipo de acesso"><button id="auth-mode-login" class="active" type="button">Iniciar sessão</button><button id="auth-mode-register" type="button">Criar conta</button></div>
+      <form id="auth-form" class="auth-form">
+        <label for="auth-email">Email</label><input id="auth-email" type="email" autocomplete="email" required maxlength="254" placeholder="nome@exemplo.pt">
+        <label for="auth-password">Palavra-passe</label><input id="auth-password" type="password" autocomplete="current-password" required minlength="6" placeholder="Mínimo de 6 caracteres">
+        <div class="auth-confirm-wrap" id="auth-confirm-wrap" hidden><label for="auth-confirm">Confirmar palavra-passe</label><input id="auth-confirm" type="password" autocomplete="new-password" minlength="6" placeholder="Repete a palavra-passe"></div>
+        <button class="button primary auth-submit" id="auth-submit" type="submit">Iniciar sessão</button>
+      </form>
+      <button class="auth-reset" id="auth-reset" type="button">Esqueci-me da palavra-passe</button>
+      <p class="auth-status" id="auth-status" role="status" aria-live="polite">A iniciar ligação segura…</p>
+      <p class="auth-footnote">A tua palavra-passe é gerida pelo Firebase Authentication e não é guardada pela MAIA.</p>
+    </div>
+  </section>
   <header class="topbar" id="topbar"></header>
   <main id="app" tabindex="-1"></main>
   <div id="modal-root"></div>
@@ -26,6 +44,7 @@
     </section>
   </div>
   <script src="knowledge.js" defer></script>
+  <script type="module" src="firebase-bridge.js"></script>
   <script src="app.js" defer></script>
 </body>
 </html>
