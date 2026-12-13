@@ -1,9 +1,9 @@
 export const firebaseConfig = {
-  apiKey: "SUBSTITUIR_PELA_API_KEY",
-  authDomain: "SUBSTITUIR_PELO_AUTH_DOMAIN",
-  projectId: "SUBSTITUIR_PELO_PROJECT_ID",
-  storageBucket: "SUBSTITUIR_PELO_STORAGE_BUCKET",
-  messagingSenderId: "SUBSTITUIR_PELO_MESSAGING_SENDER_ID",
-  appId: "SUBSTITUIR_PELO_APP_ID",
-  measurementId: "SUBSTITUIR_PELO_MEASUREMENT_ID"
+  apiKey: "AIzaSyCYY8qiR1cetsM9tL6eaWmhcvUoHj41Rbw",
+  authDomain: "maia-56e51.firebaseapp.com",
+  projectId: "maia-56e51",
+  storageBucket: "maia-56e51.firebasestorage.app",
+  messagingSenderId: "337977166303",
+  appId: "1:337977166303:web:b9a4582e684bcc08359c6a",
+  measurementId: "G-19TQQ61BSD"
 };
