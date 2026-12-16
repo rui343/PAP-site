@@ -146,7 +146,7 @@ svg { display: block; }
 /* Painel principal */
 .app-layout { min-height: calc(100vh - 76px); display: grid; grid-template-columns: 246px minmax(0, 1fr); }
 .sidebar {
-  position: sticky; top: 76px; align-self: start; height: calc(100vh - 76px); min-height: 560px;
+  position: sticky; top: 76px; align-self: start; height: calc(100vh - 76px); min-height: 560px; overflow-y: auto;
   display: flex; flex-direction: column; gap: 5px; padding: 25px 14px 18px 20px;
   border-right: 1px solid var(--line); background: var(--surface);
 }
@@ -231,6 +231,17 @@ tbody tr:hover { background: color-mix(in srgb, var(--surface-soft) 55%, transpa
 .hive-avatar { width: 43px; height: 43px; display: grid; place-items: center; border-radius: 13px; color: var(--green); background: var(--green-soft); }
 .hive-avatar svg { width: 22px; height: 22px; }
 .hive-card-foot { margin-top: 16px; padding-top: 13px; border-top: 1px solid var(--line); }
+.hive-apiary-label { font-size: .75rem !important; }
+.apiary-card { margin-bottom: 15px; }
+.apiary-actions, .apiary-hives, .report-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.apiary-hives { margin-top: 12px; }
+.apiary-unassigned { margin-top: 20px; }
+.map-frame-wrap { overflow: hidden; border: 1px solid var(--line); border-radius: 13px; background: var(--surface-soft); }
+.map-frame { display: block; width: 100%; height: 300px; border: 0; }
+.map-empty { min-height: 100px; }
+.report-title { margin-bottom: 20px; }
+.report-title h1 { margin: 0; }
+.report-title p:last-child { color: var(--muted); }
 
 /* Formulários */
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
@@ -486,6 +497,18 @@ details p { line-height: 1.6; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+}
+
+@media print {
+  @page { margin: 14mm; }
+  html, body { min-width: 0 !important; color: #17231b !important; background: #fff !important; }
+  body * { visibility: hidden !important; }
+  #report-content, #report-content * { visibility: visible !important; }
+  #report-content { position: absolute !important; inset: 0 auto auto 0 !important; width: 100% !important; padding: 0 !important; color: #17231b !important; background: #fff !important; }
+  #report-content .card, #report-content .table-wrap, #report-content .notice { break-inside: avoid; color: #17231b !important; background: #fff !important; box-shadow: none !important; }
+  #report-content .stats-grid { grid-template-columns: repeat(3, 1fr) !important; }
+  #report-content .section-row { margin-top: 18px !important; }
+  #report-content a { color: #17231b !important; }
 }
 
 /* Acesso com Firebase Authentication */
