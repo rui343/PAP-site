@@ -1,0 +1,61 @@
+name: Build and publish MAIA APK
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'android/**'
+      - 'app.js'
+      - 'index.html'
+      - 'styles.css'
+      - '.github/workflows/build-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Obter o código
+        uses: actions/checkout@v6
+
+      - name: Preparar Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Preparar Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: |
+            platforms;android-35
+            build-tools;34.0.0
+
+      - name: Preparar Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.9'
+
+      - name: Compilar APK Android
+        run: gradle -p android :app:assembleDebug
+
+      - name: Preparar ficheiro para descarga
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk maia.apk
+
+      - name: Publicar APK na versão MAIA
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view android-apk >/dev/null 2>&1; then
+            gh release upload android-apk maia.apk --clobber
+          else
+            gh release create android-apk maia.apk \
+              --title "MAIA para Android" \
+              --notes "APK de instalação direta da MAIA. Requer ligação à Internet." \
+              --prerelease
+          fi
