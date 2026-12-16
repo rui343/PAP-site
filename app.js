@@ -430,7 +430,7 @@
     const user = window.MAIAFirebase?.getCurrentUser?.();
     const profile = beekeeperProfile || {};
     return `${pageHead('Definições', 'Preferências, ligações e estado do sistema.')}
-      <div class="settings-grid"><section class="card settings-card"><h2>Perfil do apicultor</h2><p>Informações pessoais e do apiário guardadas na tua conta MAIA.</p><div class="system-list"><div class="system-item"><span>Nome completo</span><strong>${esc(profile.fullName || user?.displayName || 'Não indicado')}</strong></div><div class="system-item"><span>Email</span><strong>${esc(user?.email || '—')}</strong></div><div class="system-item"><span>Telefone</span><strong>${esc(profile.phone || 'Não indicado')}</strong></div><div class="system-item"><span>Apiário</span><strong>${esc(profile.apiaryName || 'Não indicado')}</strong></div><div class="system-item"><span>Localização</span><strong>${esc(profile.apiaryLocation || 'Não indicada')}</strong></div></div><p class="help-text" style="margin-top:10px">Os dados opcionais aparecem como “Não indicado” se não foram preenchidos no registo.</p></section>
+      <div class="settings-grid"><section class="card settings-card"><h2>Perfil do apicultor</h2><p>Informações pessoais e do apiário guardadas na tua conta MAIA.</p><div class="system-list"><div class="system-item"><span>Nome completo</span><strong>${esc(profile.fullName || user?.displayName || 'Não indicado')}</strong></div><div class="system-item"><span>Email</span><strong>${esc(user?.email || '—')}</strong></div><div class="system-item"><span>Telefone</span><strong>${esc(profile.phone || 'Não indicado')}</strong></div><div class="system-item"><span>Apiário</span><strong>${esc(profile.apiaryName || 'Não indicado')}</strong></div><div class="system-item"><span>Localização</span><strong>${esc(profile.apiaryLocation || 'Não indicada')}</strong></div></div><p class="help-text" style="margin-top:10px">Os dados opcionais aparecem como “Não indicado” se não foram preenchidos no registo.</p><div class="form-actions" style="margin-top:14px"><button class="button primary" data-action="edit-profile">Editar informações</button></div></section>
       <section class="card settings-card"><h2>Conta e Firebase</h2><p>A conta é gerida pelo Firebase Authentication. As medições recebidas são guardadas no Cloud Firestore e associadas a esta conta.</p><div class="system-list"><div class="system-item"><span>Conta ativa</span><strong>${esc(user?.email || '—')}</strong></div><div class="system-item"><span>Cloud Firestore</span><strong>${esc(window.MAIAFirebase?.getDbStateLabel?.() || 'A verificar')}</strong></div></div><div class="form-actions" style="margin-top:14px"><button class="button" data-action="test-firebase">Testar ligação</button><button class="button danger" data-action="logout">Terminar sessão</button></div><p class="help-text" style="margin-top:10px">O nome das colmeias, visitas, tarefas e preferências continua guardado neste navegador nesta versão.</p></section>
       <section class="card settings-card"><h2>Aparência</h2><p>Escolhe um dos dois estilos. A preferência fica guardada neste navegador.</p><div class="theme-choices"><label class="theme-choice"><input type="radio" name="theme" value="light" ${s.theme === 'light' ? 'checked' : ''}><span class="theme-swatch"></span><span><strong>Claro</strong><small>Fundo claro e tons verdes</small></span></label><label class="theme-choice"><input type="radio" name="theme" value="dark" ${s.theme === 'dark' ? 'checked' : ''}><span class="theme-swatch dark"></span><span><strong>Escuro</strong><small>Fundo escuro e tons verdes</small></span></label></div></section>
       <section class="card settings-card"><h2>Assistente de apicultura</h2><p>Para responder a perguntas fora dos guias locais, liga um serviço de IA através de um servidor seguro.</p><form id="assistant-settings-form" class="form-grid"><div class="field full"><label for="assistant-url">Endereço do serviço</label><input id="assistant-url" type="url" value="${esc(s.assistantUrl || '')}" placeholder="https://o-teu-servidor.pt/api/chat"><small>O servidor deve aceitar pedidos JSON com o histórico da conversa e devolver uma resposta. Tem de permitir CORS para o site.</small></div><div class="field full"><div class="notice"><span class="notice-icon">i</span><div><strong>Privacidade e segurança</strong><p>Ao ligar o serviço, a pergunta e as últimas mensagens do chat são enviadas para esse endereço. Usa apenas um servidor de confiança. A chave da IA deve ficar no servidor; nunca a coloques aqui nem no código do site. Podes apagar o endereço para desligar.</p></div></div></div><div class="field full form-actions"><button class="button primary" type="submit">Guardar ligação</button></div></form><details><summary>Formato esperado do serviço</summary><p class="help-text">A MAIA envia um pedido POST com <code>messages</code> e <code>question</code>. A resposta deve ser JSON com uma propriedade <code>answer</code> em texto. O serviço deve responder em HTTPS e guardar qualquer chave de IA apenas no servidor.</p></details></section>
@@ -458,11 +458,49 @@
     const profile = beekeeperProfile || {};
     const name = profile.fullName || user?.displayName || 'Apicultor MAIA';
     const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part.charAt(0)).join('').toUpperCase() || 'A';
-    return `${pageHead('Perfil do apicultor', 'Os teus dados pessoais e as informações do teu apiário.', '<button class="button" data-view="settings">Abrir definições</button>')}
+    return `${pageHead('Perfil do apicultor', 'Os teus dados pessoais e as informações do teu apiário.', '<button class="button primary" data-action="edit-profile">Editar informações</button>')}
       <section class="card profile-hero"><div class="profile-avatar" aria-hidden="true">${esc(initials)}</div><div class="profile-hero-info"><p class="eyebrow">Conta MAIA</p><h2>${esc(name)}</h2><p>${esc(user?.email || 'Email não disponível')}</p></div><button class="button danger" data-action="logout">Terminar sessão</button></section>
       <div class="profile-details-grid"><section class="card profile-details"><span class="profile-section-icon">${icon('profile')}</span><h2>Dados pessoais</h2><div class="system-list"><div class="system-item"><span>Nome completo</span><strong>${esc(profile.fullName || user?.displayName || 'Não indicado')}</strong></div><div class="system-item"><span>Email da conta</span><strong>${esc(user?.email || 'Não disponível')}</strong></div><div class="system-item"><span>Telefone</span><strong>${esc(profile.phone || 'Não indicado')}</strong></div></div></section>
       <section class="card profile-details"><span class="profile-section-icon">${icon('pin')}</span><h2>O meu apiário</h2><div class="system-list"><div class="system-item"><span>Nome</span><strong>${esc(profile.apiaryName || 'Não indicado')}</strong></div><div class="system-item"><span>Localização</span><strong>${esc(profile.apiaryLocation || 'Não indicada')}</strong></div></div><p class="help-text" style="margin-top:12px">Os campos opcionais aparecem como “Não indicado” se não foram preenchidos no registo.</p></section></div>
       <div class="notice profile-notice"><span class="notice-icon">i</span><div><strong>Perfil da tua conta</strong><p>Estas informações são guardadas na tua conta MAIA e associadas aos dados do teu apiário.</p></div></div>`;
+  }
+
+  function editProfileForm() {
+    const user = window.MAIAFirebase?.getCurrentUser?.();
+    if (!user) { notify('Inicia sessão para editar o teu perfil.'); return; }
+    const profile = beekeeperProfile || {};
+    openModal('Editar perfil', 'Altera os teus dados pessoais e as informações do apiário.', `<form id="profile-form" class="form-grid">
+      <div class="field full"><label for="profile-name">Nome completo *</label><input id="profile-name" type="text" autocomplete="name" maxlength="100" required value="${esc(profile.fullName || user.displayName || '')}" placeholder="O teu nome"></div>
+      <div class="field full"><label for="profile-email">Email da conta</label><input id="profile-email" type="email" value="${esc(user.email || '')}" readonly><small>O email é gerido pelo Firebase Authentication.</small></div>
+      <div class="field"><label for="profile-phone">Telefone</label><input id="profile-phone" type="tel" autocomplete="tel" maxlength="30" value="${esc(profile.phone || '')}" placeholder="Opcional"></div>
+      <div class="field"><label for="profile-apiary-name">Nome do apiário</label><input id="profile-apiary-name" type="text" maxlength="100" value="${esc(profile.apiaryName || '')}" placeholder="Opcional"></div>
+      <div class="field full"><label for="profile-apiary-location">Localização do apiário</label><input id="profile-apiary-location" type="text" autocomplete="address-level2" maxlength="120" value="${esc(profile.apiaryLocation || '')}" placeholder="Localidade ou concelho"></div>
+      <div class="field full form-actions"><button class="button" type="button" data-action="close-modal">Cancelar</button><button class="button primary" type="submit">Guardar alterações</button></div>
+    </form>`);
+    const form = document.querySelector('#profile-form');
+    form?.addEventListener('submit', async event => {
+      event.preventDefault();
+      const saveButton = form.querySelector('button[type="submit"]');
+      if (saveButton.disabled) return;
+      saveButton.disabled = true;
+      const updatedProfile = {
+        fullName: document.querySelector('#profile-name').value.trim(),
+        phone: document.querySelector('#profile-phone').value.trim(),
+        apiaryName: document.querySelector('#profile-apiary-name').value.trim(),
+        apiaryLocation: document.querySelector('#profile-apiary-location').value.trim()
+      };
+      try {
+        const savedProfile = await window.MAIAFirebase?.saveUserProfile?.(updatedProfile);
+        if (!savedProfile) throw new Error('A ligação à conta Firebase não está disponível.');
+        beekeeperProfile = savedProfile;
+        closeModal();
+        render();
+        notify('Perfil atualizado e guardado na tua conta.');
+      } catch (error) {
+        notify(`Não foi possível guardar o perfil: ${error.message}`);
+        saveButton.disabled = false;
+      }
+    });
   }
 
   function knowledgeEntries() { return Array.isArray(window.MAIA_KNOWLEDGE) ? window.MAIA_KNOWLEDGE : []; }
@@ -713,6 +751,7 @@
   el.innerHTML = icon(data.settings.theme === 'dark' ? 'sun' : 'moon');
 }
       if (action === 'add-hive') hiveForm();
+      if (action === 'edit-profile') editProfileForm();
       if (action === 'hive-detail') { selectedHive = id; view = 'hive-detail'; render(); }
       if (action === 'back-to-knowledge') { view = 'knowledge'; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
       if (action === 'start-knowledge-quiz') { knowledgeQuizStarted = true; knowledgeQuizSubmitted = false; render(); document.querySelector('.knowledge-quiz-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
@@ -1236,7 +1275,7 @@
   }
   window.addEventListener('maia:profile-updated', event => {
     beekeeperProfile = event.detail?.profile || {};
-    if (view === 'settings') render();
+    if (view === 'settings' || view === 'profile') render();
   });
   window.addEventListener('maia:auth-state', event => { void applyFirebaseUser(event.detail?.user || null); });
   window.MAIAFirebaseReady?.then(firebase => {
