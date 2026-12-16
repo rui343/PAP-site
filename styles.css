@@ -338,6 +338,18 @@ details p { line-height: 1.6; }
 .photo-actions { display: flex; justify-content: flex-end; padding: 0 12px 12px; }
 
 /* Definições */
+.profile-hero { display: flex; align-items: center; gap: 18px; margin-bottom: 16px; padding: 22px; }
+.profile-avatar { width: 68px; height: 68px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 22px; color: #fff; background: var(--green); font-size: 1.35rem; font-weight: 850; letter-spacing: .04em; }
+.profile-hero-info { min-width: 0; flex: 1; }
+.profile-hero-info .eyebrow { margin: 0 0 4px; color: var(--green); font-size: .7rem; font-weight: 850; letter-spacing: .1em; text-transform: uppercase; }
+.profile-hero-info h2 { margin: 0; font-size: 1.22rem; }
+.profile-hero-info > p:last-child { margin: 4px 0 0; color: var(--muted); font-size: .85rem; overflow-wrap: anywhere; }
+.profile-details-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.profile-details { min-width: 0; }
+.profile-details h2 { margin: 0 0 12px; font-size: 1.04rem; }
+.profile-section-icon { width: 40px; height: 40px; display: grid; place-items: center; margin-bottom: 13px; border-radius: 12px; color: var(--green); background: var(--green-soft); }
+.profile-section-icon svg { width: 21px; height: 21px; }
+.profile-notice { margin-top: 16px; }
 .settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
 .settings-card h2 { margin: 0 0 6px; font-size: 1.04rem; }
 .settings-card > p { margin: 0 0 17px; color: var(--muted); font-size: .82rem; }
@@ -435,6 +447,9 @@ details p { line-height: 1.6; }
   .page-head > .button { min-height: 38px; padding: 8px 10px; font-size: .76rem; }
   .chart-grid, .sensor-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .two-col, .settings-grid { grid-template-columns: 1fr; gap: 13px; }
+  .profile-details-grid { grid-template-columns: 1fr; gap: 13px; }
+  .profile-hero { flex-wrap: wrap; gap: 13px; }
+  .profile-hero > .button { margin-left: auto; }
 }
 @media (max-width: 520px) {
   body { font-size: 14px; }
