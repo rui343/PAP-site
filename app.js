@@ -5,8 +5,21 @@
 
   const KEYS = {
     hives: 'maia.v1.hives', visits: 'maia.v1.visits', tasks: 'maia.v1.tasks',
-    measurements: 'maia.v1.measurements', photos: 'maia.v1.photos', settings: 'maia.v1.settings'
+    measurements: 'maia.v1.measurements', photos: 'maia.v1.photos', settings: 'maia.v1.settings',
+    knowledgeQuiz: 'maia.v1.knowledgeQuiz'
   };
+  const KNOWLEDGE_QUIZ = [
+    { id: 'queen', prompt: 'Qual é a principal função da rainha numa colónia?', options: ['Recolher a maior parte do néctar', 'Pôr a maioria dos ovos', 'Construir todos os favos', 'Guardar o mel'], correct: 1, explanation: 'A rainha é a principal responsável pela postura de ovos da colónia.' },
+    { id: 'workers', prompt: 'Como variam normalmente as tarefas das obreiras?', options: ['Todas fazem sempre a mesma tarefa', 'Só trabalham fora da colmeia', 'As tarefas podem mudar com a idade e as necessidades da colónia', 'As obreiras não cuidam da criação'], correct: 2, explanation: 'As obreiras podem passar por tarefas como limpeza, alimentação da criação, guarda e recolha.' },
+    { id: 'drones', prompt: 'Qual é uma função dos zângãos?', options: ['Acasalar com rainhas virgens', 'Recolher pólen para a colónia', 'Pôr os ovos das obreiras', 'Produzir própolis'], correct: 0, explanation: 'A função reprodutiva dos zângãos é acasalar com rainhas virgens.' },
+    { id: 'varroa', prompt: 'O que é a Varroa destructor?', options: ['Um fungo que ataca as flores', 'Uma espécie de abelha nativa', 'Uma bactéria do mel', 'Um ácaro parasita das abelhas e da criação'], correct: 3, explanation: 'A varroa é um ácaro parasita que afeta abelhas adultas e criação.' },
+    { id: 'inspection', prompt: 'O que ajuda a tornar uma inspeção ao apiário mais útil?', options: ['Abrir todas as colmeias sem um objetivo', 'Observar e registar o estado de cada colónia', 'Mudar os quadros de todas as colmeias', 'Deixar material usado sem limpeza'], correct: 1, explanation: 'Observar e registar permite comparar visitas e acompanhar alterações.' },
+    { id: 'swarming', prompt: 'O que representa a enxameação para uma colónia?', options: ['Uma forma natural de reprodução da colónia', 'A produção de mel de inverno', 'Uma doença causada por fungos', 'A substituição das obreiras por zângãos'], correct: 0, explanation: 'A enxameação é uma forma natural de reprodução das colónias de abelhas.' },
+    { id: 'feeding', prompt: 'Se a colónia tiver poucas reservas, qual é uma abordagem prudente?', options: ['Dar sempre o mesmo alimento em qualquer época', 'Esperar até a colónia ficar sem alimento', 'Avaliar a situação e alimentar apenas se necessário, com alimento adequado', 'Colocar alimento junto dos quadros de mel para colheita'], correct: 2, explanation: 'A alimentação deve responder às necessidades da colónia e evitar contaminar mel destinado à colheita.' },
+    { id: 'harvest', prompt: 'Que quadros são mais apropriados para colher como mel?', options: ['Quadros com muita criação aberta', 'Quadros com mel maduro, sem criação', 'Qualquer quadro, mesmo sem mel operculado', 'Quadros ainda vazios'], correct: 1, explanation: 'A colheita deve usar mel maduro e evitar quadros com criação; confirma sempre a maturação.' },
+    { id: 'treatment', prompt: 'Ao ponderar um tratamento contra uma praga ou doença, o que deves fazer?', options: ['Usar qualquer produto disponível', 'Aumentar a dose para acelerar o efeito', 'Seguir as indicações do produto autorizado e aconselhamento técnico', 'Ignorar o período de segurança indicado'], correct: 2, explanation: 'Usa apenas produtos adequados e segue rigorosamente o rótulo e as orientações técnicas.' },
+    { id: 'records', prompt: 'Porque é útil manter registos de visitas e intervenções?', options: ['Para substituir todas as inspeções', 'Para acompanhar a evolução e apoiar decisões de maneio', 'Para garantir uma quantidade fixa de mel', 'Para evitar observar as colmeias'], correct: 1, explanation: 'Os registos ajudam a comparar a evolução das colónias e a recordar intervenções.' }
+  ];
   const ICONS = {
     home: '<path d="m3 10 9-7 9 7v10h-6v-6H9v6H3V10Z"/>',
     dashboard: '<rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/>',
@@ -53,6 +66,10 @@
   let chatBusy = false;
   let knowledgeQuery = '';
   let knowledgeCategory = 'Todas';
+  let beekeeperProfile = {};
+  let knowledgeQuizResult = null;
+  let knowledgeQuizStarted = false;
+  let knowledgeQuizSubmitted = false;
   let pollTimer = null;
   let sensorState = 'unconfigured';
   let cameraState = 'unconfigured';
@@ -408,8 +425,11 @@
 
   function renderSettings() {
     const s = data.settings, t = s.thresholds || {};
+    const user = window.MAIAFirebase?.getCurrentUser?.();
+    const profile = beekeeperProfile || {};
     return `${pageHead('Definições', 'Preferências, ligações e estado do sistema.')}
-      <div class="settings-grid"><section class="card settings-card"><h2>Conta e Firebase</h2><p>A conta é gerida pelo Firebase Authentication. As medições recebidas são guardadas no Cloud Firestore e associadas a esta conta.</p><div class="system-list"><div class="system-item"><span>Conta ativa</span><strong>${esc(window.MAIAFirebase?.getCurrentUser?.()?.email || '—')}</strong></div><div class="system-item"><span>Cloud Firestore</span><strong>${esc(window.MAIAFirebase?.getDbStateLabel?.() || 'A verificar')}</strong></div></div><div class="form-actions" style="margin-top:14px"><button class="button" data-action="test-firebase">Testar ligação</button><button class="button danger" data-action="logout">Terminar sessão</button></div><p class="help-text" style="margin-top:10px">O nome das colmeias, visitas, tarefas e preferências continua guardado neste navegador nesta versão.</p></section>
+      <div class="settings-grid"><section class="card settings-card"><h2>Perfil do apicultor</h2><p>Informações pessoais e do apiário guardadas na tua conta MAIA.</p><div class="system-list"><div class="system-item"><span>Nome completo</span><strong>${esc(profile.fullName || user?.displayName || 'Não indicado')}</strong></div><div class="system-item"><span>Email</span><strong>${esc(user?.email || '—')}</strong></div><div class="system-item"><span>Telefone</span><strong>${esc(profile.phone || 'Não indicado')}</strong></div><div class="system-item"><span>Apiário</span><strong>${esc(profile.apiaryName || 'Não indicado')}</strong></div><div class="system-item"><span>Localização</span><strong>${esc(profile.apiaryLocation || 'Não indicada')}</strong></div></div><p class="help-text" style="margin-top:10px">Os dados opcionais aparecem como “Não indicado” se não foram preenchidos no registo.</p></section>
+      <section class="card settings-card"><h2>Conta e Firebase</h2><p>A conta é gerida pelo Firebase Authentication. As medições recebidas são guardadas no Cloud Firestore e associadas a esta conta.</p><div class="system-list"><div class="system-item"><span>Conta ativa</span><strong>${esc(user?.email || '—')}</strong></div><div class="system-item"><span>Cloud Firestore</span><strong>${esc(window.MAIAFirebase?.getDbStateLabel?.() || 'A verificar')}</strong></div></div><div class="form-actions" style="margin-top:14px"><button class="button" data-action="test-firebase">Testar ligação</button><button class="button danger" data-action="logout">Terminar sessão</button></div><p class="help-text" style="margin-top:10px">O nome das colmeias, visitas, tarefas e preferências continua guardado neste navegador nesta versão.</p></section>
       <section class="card settings-card"><h2>Aparência</h2><p>Escolhe um dos dois estilos. A preferência fica guardada neste navegador.</p><div class="theme-choices"><label class="theme-choice"><input type="radio" name="theme" value="light" ${s.theme === 'light' ? 'checked' : ''}><span class="theme-swatch"></span><span><strong>Claro</strong><small>Fundo claro e tons verdes</small></span></label><label class="theme-choice"><input type="radio" name="theme" value="dark" ${s.theme === 'dark' ? 'checked' : ''}><span class="theme-swatch dark"></span><span><strong>Escuro</strong><small>Fundo escuro e tons verdes</small></span></label></div></section>
       <section class="card settings-card"><h2>Assistente de apicultura</h2><p>Para responder a perguntas fora dos guias locais, liga um serviço de IA através de um servidor seguro.</p><form id="assistant-settings-form" class="form-grid"><div class="field full"><label for="assistant-url">Endereço do serviço</label><input id="assistant-url" type="url" value="${esc(s.assistantUrl || '')}" placeholder="https://o-teu-servidor.pt/api/chat"><small>O servidor deve aceitar pedidos JSON com o histórico da conversa e devolver uma resposta. Tem de permitir CORS para o site.</small></div><div class="field full"><div class="notice"><span class="notice-icon">i</span><div><strong>Privacidade e segurança</strong><p>Ao ligar o serviço, a pergunta e as últimas mensagens do chat são enviadas para esse endereço. Usa apenas um servidor de confiança. A chave da IA deve ficar no servidor; nunca a coloques aqui nem no código do site. Podes apagar o endereço para desligar.</p></div></div></div><div class="field full form-actions"><button class="button primary" type="submit">Guardar ligação</button></div></form><details><summary>Formato esperado do serviço</summary><p class="help-text">A MAIA envia um pedido POST com <code>messages</code> e <code>question</code>. A resposta deve ser JSON com uma propriedade <code>answer</code> em texto. O serviço deve responder em HTTPS e guardar qualquer chave de IA apenas no servidor.</p></details></section>
       <section class="card settings-card"><h2>Fonte de medições</h2><p>URL de uma API que publique JSON com as leituras reais do Arduino/ESP32.</p><form id="sensor-settings-form" class="form-grid"><div class="field full"><label for="sensor-url">URL da API</label><input id="sensor-url" type="url" value="${esc(s.sensorUrl || '')}" placeholder="http://192.168.1.50/api/measurements"><small>A origem tem de permitir pedidos do site (CORS) e devolver os dados no formato indicado abaixo.</small></div><div class="field"><label for="poll-seconds">Intervalo de atualização (segundos)</label><input id="poll-seconds" type="number" min="10" max="3600" step="5" value="${Number(s.pollSeconds) || 30}"></div><div class="field form-actions" style="align-self:end"><button class="button primary" type="submit">Guardar ligação</button></div></form><details><summary>Formato esperado da API</summary><p class="help-text">Cada medição identifica a colmeia pelo identificador criado em Gestão de colmeias. Troca os valores null por leituras recolhidas pelos sensores.</p><pre class="code-block">{
@@ -453,6 +473,23 @@
   function knowledgeGroupCounts(articles = knowledgeEntries()) {
     return KNOWLEDGE_GROUPS.map(group => ({ name: group.name, count: articles.filter(article => group.ids.includes(article.id)).length })).filter(group => group.count);
   }
+  function renderKnowledgeQuiz() {
+    if (!knowledgeQuizStarted) {
+      return `<section class="card knowledge-quiz-card"><div class="quiz-card-heading"><div><span class="knowledge-category">Questionário facultativo</span><h2>Avalia os teus conhecimentos de apicultura</h2><p>10 perguntas de escolha múltipla · 2 pontos por resposta certa · resultado de 0 a 20.</p></div><span class="quiz-badge">${knowledgeQuizResult ? `${Number(knowledgeQuizResult.score) || 0}/20` : 'Opcional'}</span></div>${knowledgeQuizResult ? `<p class="quiz-last-result">Último resultado: <strong>${Number(knowledgeQuizResult.score) || 0}/20</strong> · ${fmtDateTime(knowledgeQuizResult.completedAt)}</p>` : ''}<div class="quiz-card-actions"><button class="button primary" data-action="start-knowledge-quiz">${knowledgeQuizResult ? 'Refazer questionário' : 'Começar questionário'}</button></div><p class="help-text quiz-disclaimer">É uma autoavaliação formativa; não substitui formação, aconselhamento técnico nem certificação.</p></section>`;
+    }
+    if (knowledgeQuizSubmitted && knowledgeQuizResult) {
+      const score = Math.max(0, Math.min(20, Number(knowledgeQuizResult.score) || 0));
+      const feedback = score >= 18 ? 'Excelente resultado. Continua a acompanhar fontes técnicas atualizadas.' : score >= 14 ? 'Mostras uma base sólida de conhecimentos de apicultura.' : score >= 8 ? 'Tens uma boa base e podes aprofundar alguns temas na biblioteca.' : 'A biblioteca apícola pode ajudar-te a rever estes temas ao teu ritmo.';
+      const review = KNOWLEDGE_QUIZ.map((question, index) => {
+        const answer = Number(knowledgeQuizResult.answers?.[index]);
+        const correct = answer === question.correct;
+        return `<article class="quiz-review-item ${correct ? 'is-correct' : 'is-incorrect'}"><strong>${index + 1}. ${esc(question.prompt)} <span>${correct ? '+2 pontos' : '0 pontos'}</span></strong><p>A tua resposta: ${esc(question.options[answer] ?? 'Sem resposta')}</p>${correct ? '' : `<p>Resposta certa: ${esc(question.options[question.correct])}</p>`}<small>${esc(question.explanation)}</small></article>`;
+      }).join('');
+      return `<section class="card knowledge-quiz-card quiz-completed"><div class="quiz-card-heading"><div><span class="knowledge-category">Resultado do questionário</span><h2>Concluído</h2><p>${esc(feedback)}</p></div><div class="quiz-score-circle"><strong>${score}</strong><span>/20</span></div></div><p class="quiz-last-result">Realizado em ${fmtDateTime(knowledgeQuizResult.completedAt)}. O resultado fica guardado nesta conta.</p><div class="quiz-review-list">${review}</div><div class="quiz-card-actions"><button class="button primary" data-action="start-knowledge-quiz">Refazer questionário</button><button class="button" data-action="close-knowledge-quiz">Voltar à biblioteca</button></div></section>`;
+    }
+    const questions = KNOWLEDGE_QUIZ.map((question, index) => `<fieldset class="quiz-question"><legend>${index + 1}. ${esc(question.prompt)}</legend><div class="quiz-options">${question.options.map((option, optionIndex) => `<label class="quiz-option"><input type="radio" name="${esc(question.id)}" value="${optionIndex}" required><span>${esc(option)}</span></label>`).join('')}</div></fieldset>`).join('');
+    return `<section class="card knowledge-quiz-card"><div class="quiz-card-heading"><div><span class="knowledge-category">Questionário facultativo</span><h2>Conhecimentos de apicultura</h2><p>Escolhe uma resposta em cada pergunta. Cada resposta certa vale 2 pontos.</p></div><span class="quiz-badge">0–20 pontos</span></div><form id="knowledge-quiz-form" class="knowledge-quiz-form">${questions}<div class="quiz-card-actions"><button class="button primary" type="submit">Ver a minha nota</button><button class="button" type="button" data-action="close-knowledge-quiz">Cancelar</button></div></form><p class="help-text quiz-disclaimer">É uma autoavaliação formativa; não substitui formação, aconselhamento técnico nem certificação.</p></section>`;
+  }
   function renderKnowledgeCard(article) {
     return `<article class="knowledge-card"><span class="knowledge-category">${esc(knowledgeGroupFor(article))}</span><h2>${esc(article.title)}</h2><p>${esc(article.summary)}</p><button class="button soft small" data-action="open-knowledge-article" data-id="${esc(article.id)}">Ler guia <span aria-hidden="true">→</span></button></article>`;
   }
@@ -478,6 +515,7 @@
     const categories = [{ name: 'Todas', count: knowledgeEntries().length }, ...knowledgeGroupCounts()];
     return `${pageHead('Biblioteca apícola', 'Guias separados por doenças, pragas, maneio, produtos e outros temas.', `<span class="knowledge-count">${knowledgeEntries().length} guias locais</span>`)}
       <div class="knowledge-intro"><strong>Consulta rápida para o trabalho no apiário</strong><p>Pesquisa por tema ou usa o assistente MAIA. Os artigos resumem fontes técnicas e oficiais; confirma sempre recomendações locais atualizadas.</p></div>
+      ${renderKnowledgeQuiz()}
       <label class="knowledge-search" for="knowledge-search"><span aria-hidden="true">⌕</span><input id="knowledge-search" type="search" value="${esc(knowledgeQuery)}" placeholder="Pesquisar: varroose, enxameação, mel…" autocomplete="off"><span class="sr-only">Pesquisar na biblioteca apícola</span></label>
       <div class="knowledge-filters" role="group" aria-label="Filtrar artigos por categoria">${categories.map(category => `<button type="button" class="knowledge-filter ${knowledgeCategory === category.name ? 'active' : ''}" data-knowledge-category="${esc(category.name)}">${esc(category.name)}<span class="knowledge-filter-count">${category.count}</span></button>`).join('')}</div>
       <div id="knowledge-results" aria-live="polite">${renderKnowledgeCards()}</div>
@@ -662,6 +700,8 @@
       if (action === 'add-hive') hiveForm();
       if (action === 'hive-detail') { selectedHive = id; view = 'hive-detail'; render(); }
       if (action === 'back-to-knowledge') { view = 'knowledge'; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+      if (action === 'start-knowledge-quiz') { knowledgeQuizStarted = true; knowledgeQuizSubmitted = false; render(); document.querySelector('.knowledge-quiz-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      if (action === 'close-knowledge-quiz') { knowledgeQuizStarted = false; knowledgeQuizSubmitted = false; render(); }
       if (action === 'ask-knowledge-question') {
         const panel = document.querySelector('#chat-panel');
         panel.hidden = false;
@@ -684,7 +724,7 @@
         catch (error) { notify(`Não foi possível ligar ao Firestore: ${error.message}`); }
         if (view === 'settings') render();
       }
-      if (action === 'clear-local' && confirm('Apagar colmeias, tarefas, visitas, medições, fotografias e definições guardadas neste navegador?')) { Object.values(KEYS).forEach(k => localStorage.removeItem(k)); location.reload(); }
+      if (action === 'clear-local' && confirm('Apagar colmeias, tarefas, visitas, medições, fotografias, resultados de questionários e definições guardadas neste navegador?')) { Object.values(KEYS).forEach(k => localStorage.removeItem(k)); const userId = window.MAIAFirebase?.getCurrentUser?.()?.uid; if (userId) localStorage.removeItem(`${KEYS.knowledgeQuiz}.${userId}`); location.reload(); }
     }));
 
     document.querySelector('#monitor-hive')?.addEventListener('change', event => { selectedHive = event.target.value || null; render(); });
@@ -698,6 +738,31 @@
       const results = document.querySelector('#knowledge-results');
       if (results) results.innerHTML = renderKnowledgeCards();
       bindKnowledgeCardEvents();
+    });
+    document.querySelector('#knowledge-quiz-form')?.addEventListener('submit', async event => {
+      event.preventDefault();
+      const formData = new FormData(event.currentTarget);
+      const answers = KNOWLEDGE_QUIZ.map(question => {
+        const selected = formData.get(question.id);
+        return selected === null ? -1 : Number(selected);
+      });
+      if (answers.some(answer => !Number.isInteger(answer) || answer < 0 || answer > 3)) {
+        notify('Responde a todas as perguntas antes de ver a nota.');
+        return;
+      }
+      const score = answers.reduce((total, answer, index) => total + (answer === KNOWLEDGE_QUIZ[index].correct ? 2 : 0), 0);
+      const completedAt = new Date().toISOString();
+      knowledgeQuizResult = { version: 1, score, answers, completedAt };
+      knowledgeQuizSubmitted = true;
+      const userId = window.MAIAFirebase?.getCurrentUser?.()?.uid || 'local';
+      try { localStorage.setItem(`${KEYS.knowledgeQuiz}.${userId}`, JSON.stringify(knowledgeQuizResult)); }
+      catch (error) { console.warn('Não foi possível guardar localmente o resultado do questionário:', error); }
+      render();
+      notify(`Questionário concluído: ${score}/20.`);
+      if (window.MAIAFirebase?.getCurrentUser?.()) {
+        try { await window.MAIAFirebase.saveKnowledgeAssessment(knowledgeQuizResult); }
+        catch (error) { notify('A nota ficou guardada neste dispositivo, mas não foi possível sincronizá-la com o Firestore.'); }
+      }
     });
     document.querySelectorAll('[data-knowledge-category]').forEach(button => button.addEventListener('click', () => {
       knowledgeCategory = button.dataset.knowledgeCategory;
@@ -1087,6 +1152,10 @@
       const sessionEnded = hadSignedInSession;
       hadSignedInSession = false;
       activeFirebaseUserId = null;
+      beekeeperProfile = {};
+      knowledgeQuizResult = null;
+      knowledgeQuizStarted = false;
+      knowledgeQuizSubmitted = false;
       clearInterval(pollTimer);
       pollTimer = null;
       sensorState = 'unconfigured';
@@ -1105,6 +1174,24 @@
     if (activeFirebaseUserId === user.uid) return;
 
     activeFirebaseUserId = user.uid;
+    knowledgeQuizStarted = false;
+    knowledgeQuizSubmitted = false;
+    knowledgeQuizResult = readJSON(`${KEYS.knowledgeQuiz}.${user.uid}`, null);
+
+    try {
+      const accountData = await window.MAIAFirebase?.getUserData?.() || {};
+      beekeeperProfile = accountData.profile || {};
+      const cloudResult = accountData.knowledgeAssessment || null;
+      const localTime = Date.parse(knowledgeQuizResult?.completedAt || '') || 0;
+      const cloudTime = Date.parse(cloudResult?.completedAt || '') || 0;
+      if (cloudResult && cloudTime >= localTime) {
+        knowledgeQuizResult = cloudResult;
+        localStorage.setItem(`${KEYS.knowledgeQuiz}.${user.uid}`, JSON.stringify(cloudResult));
+      }
+    } catch (error) {
+      beekeeperProfile = {};
+      console.warn('Não foi possível carregar o perfil do apicultor:', error);
+    }
 
     try {
       const cached = readJSON(`${KEYS.measurements}.${user.uid}`, []);
@@ -1132,6 +1219,10 @@
       startPolling();
     }
   }
+  window.addEventListener('maia:profile-updated', event => {
+    beekeeperProfile = event.detail?.profile || {};
+    if (view === 'settings') render();
+  });
   window.addEventListener('maia:auth-state', event => { void applyFirebaseUser(event.detail?.user || null); });
   window.MAIAFirebaseReady?.then(firebase => {
     if (firebase?.getCurrentUser?.()) void applyFirebaseUser(firebase.getCurrentUser());
