@@ -1,4 +1,3 @@
-
 // Autenticação de contas e armazenamento das medições da MAIA no Cloud Firestore.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import {
@@ -112,6 +111,27 @@ export function initializeMAIAFirebase() {
         const snapshot = await getDoc(doc(db, 'users', currentUser.uid));
         dbState = 'online';
         return snapshot.exists() ? snapshot.data() : {};
+      } catch (error) { dbState = 'error'; throw error; }
+    },
+    async saveUserProfile(profile) {
+      if (!currentUser) throw new Error('Inicia sessão para editar o teu perfil.');
+      const cleanProfile = {
+        fullName: String(profile?.fullName || '').trim(),
+        phone: String(profile?.phone || '').trim(),
+        apiaryName: String(profile?.apiaryName || '').trim(),
+        apiaryLocation: String(profile?.apiaryLocation || '').trim()
+      };
+      if (!cleanProfile.fullName) throw new Error('Indica o teu nome completo.');
+      try {
+        await setDoc(doc(db, 'users', currentUser.uid), {
+          profile: cleanProfile,
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+        try { await updateProfile(currentUser, { displayName: cleanProfile.fullName }); }
+        catch (error) { console.warn('O perfil MAIA foi guardado, mas o nome da conta Firebase não foi atualizado:', error); }
+        dbState = 'online';
+        window.dispatchEvent(new CustomEvent('maia:profile-updated', { detail: { profile: cleanProfile } }));
+        return cleanProfile;
       } catch (error) { dbState = 'error'; throw error; }
     },
     getDbStateLabel: () => dbState === 'online' ? 'Ligada' : dbState === 'error' ? 'Erro de ligação' : 'Configurada · por testar',
