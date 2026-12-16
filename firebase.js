@@ -92,6 +92,14 @@ export function initializeMAIAFirebase() {
   const api = {
     isConfigured: () => true,
     getCurrentUser: () => currentUser,
+    async getUserData() {
+      if (!currentUser) return {};
+      try {
+        const snapshot = await getDoc(doc(db, 'users', currentUser.uid));
+        dbState = 'online';
+        return snapshot.exists() ? snapshot.data() : {};
+      } catch (error) { dbState = 'error'; throw error; }
+    },
     getDbStateLabel: () => dbState === 'online' ? 'Ligada' : dbState === 'error' ? 'Erro de ligação' : 'Configurada · por testar',
     signOut: () => signOut(auth),
     async testConnection() {
@@ -126,6 +134,16 @@ export function initializeMAIAFirebase() {
           }
           await batch.commit();
         }
+        dbState = 'online';
+      } catch (error) { dbState = 'error'; throw error; }
+    },
+    async saveKnowledgeAssessment(result) {
+      if (!currentUser) throw new Error('Inicia sessão para guardar o resultado na tua conta.');
+      try {
+        await setDoc(doc(db, 'users', currentUser.uid), {
+          knowledgeAssessment: result,
+          updatedAt: serverTimestamp()
+        }, { merge: true });
         dbState = 'online';
       } catch (error) { dbState = 'error'; throw error; }
     }
@@ -169,6 +187,7 @@ export function initializeMAIAFirebase() {
             updatedAt: serverTimestamp()
           }, { merge: true });
           dbState = 'online';
+          window.dispatchEvent(new CustomEvent('maia:profile-updated', { detail: { profile } }));
         } catch (profileError) {
           dbState = 'error';
           message('A conta foi criada, mas não foi possível guardar os dados do perfil no Firestore. Verifica as regras da base de dados.', 'error');
