@@ -1,3 +1,4 @@
+
 // Autenticação de contas e armazenamento das medições da MAIA no Cloud Firestore.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import {
@@ -29,6 +30,19 @@ export function initializeMAIAFirebase() {
   let mode = 'login';
   let currentUser = null;
   let dbState = 'unverified';
+  document.querySelectorAll('[data-password-toggle]').forEach(button => {
+    const input = document.getElementById(button.dataset.passwordToggle);
+    if (!input) return;
+    button.addEventListener('click', () => {
+      const visible = input.type === 'password';
+      input.type = visible ? 'text' : 'password';
+      const label = visible ? 'Ocultar palavra-passe' : 'Mostrar palavra-passe';
+      button.setAttribute('aria-label', label);
+      button.setAttribute('title', label);
+      button.setAttribute('aria-pressed', String(visible));
+      input.focus({ preventScroll: true });
+    });
+  });
   const configReady = ['apiKey', 'authDomain', 'projectId', 'appId'].every(key => {
     const value = String(firebaseConfig[key] || '');
     return value && !value.includes('COLOCA_AQUI');
