@@ -6,7 +6,8 @@
   const KEYS = {
     hives: 'maia.v1.hives', visits: 'maia.v1.visits', tasks: 'maia.v1.tasks',
     measurements: 'maia.v1.measurements', photos: 'maia.v1.photos', settings: 'maia.v1.settings',
-    knowledgeQuiz: 'maia.v1.knowledgeQuiz'
+    knowledgeQuiz: 'maia.v1.knowledgeQuiz', apiaries: 'maia.v1.apiaries',
+    healthRecords: 'maia.v1.healthRecords', treatments: 'maia.v1.treatments', harvests: 'maia.v1.harvests'
   };
   const KNOWLEDGE_QUIZ = [
     { id: 'queen', prompt: 'Qual é a principal função da rainha numa colónia?', options: ['Recolher a maior parte do néctar', 'Pôr a maioria dos ovos', 'Construir todos os favos', 'Guardar o mel'], correct: 1, explanation: 'A rainha é a principal responsável pela postura de ovos da colónia.' },
@@ -53,6 +54,8 @@
   const data = {
     hives: readJSON(KEYS.hives, []), visits: readJSON(KEYS.visits, []), tasks: readJSON(KEYS.tasks, []),
     measurements: readJSON(KEYS.measurements, []), photos: readJSON(KEYS.photos, []),
+    apiaries: readJSON(KEYS.apiaries, []), healthRecords: readJSON(KEYS.healthRecords, []),
+    treatments: readJSON(KEYS.treatments, []), harvests: readJSON(KEYS.harvests, []),
     settings: { theme: 'light', pollSeconds: 30, thresholds: {}, ipmaLocation: '', ...readJSON(KEYS.settings, {}) }
   };
   const measurementsStorageKey = () => {
@@ -78,6 +81,7 @@
   let activeFirebaseUserId = null;
   let entryRequested = false;
   let hadSignedInSession = false;
+  let deferredInstallPrompt = null;
   let ipmaCatalogPromise = null;
   let ipmaRequestId = 0;
   const ipmaForecastCache = new Map();
@@ -88,6 +92,10 @@
     localStorage.setItem(KEYS.tasks, JSON.stringify(data.tasks));
     localStorage.setItem(measurementsStorageKey(), JSON.stringify(data.measurements));
     localStorage.setItem(KEYS.photos, JSON.stringify(data.photos));
+    localStorage.setItem(KEYS.apiaries, JSON.stringify(data.apiaries));
+    localStorage.setItem(KEYS.healthRecords, JSON.stringify(data.healthRecords));
+    localStorage.setItem(KEYS.treatments, JSON.stringify(data.treatments));
+    localStorage.setItem(KEYS.harvests, JSON.stringify(data.harvests));
     localStorage.setItem(KEYS.settings, JSON.stringify(data.settings));
   };
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -139,10 +147,15 @@
     return [...byHive.values()];
   };
   const hiveFor = id => data.hives.find(h => h.identifier === id || h.id === id);
+  const apiaryFor = id => data.apiaries.find(a => a.id === id);
+  const apiaryLabel = id => apiaryFor(id)?.name || 'Sem apiário atribuído';
   const hiveLabel = id => hiveFor(id)?.identifier || id || 'Sem colmeia associada';
   const activities = () => [
     ...data.visits.map(v => ({ type: 'Visita', title: v.type || 'Visita', text: v.notes, hiveId: v.hiveId, date: v.date })),
-    ...data.tasks.map(t => ({ type: t.done ? 'Tarefa concluída' : 'Tarefa', title: t.title, text: t.done ? 'Concluída' : 'Por concluir', hiveId: t.hiveId, date: t.dueDate }))
+    ...data.tasks.map(t => ({ type: t.done ? 'Tarefa concluída' : 'Tarefa', title: t.title, text: t.done ? 'Concluída' : 'Por concluir', hiveId: t.hiveId, date: t.dueDate })),
+    ...data.healthRecords.map(r => ({ type: 'Saúde da colónia', title: `Observação · ${r.strength || 'estado não avaliado'}`, text: r.notes, hiveId: r.hiveId, date: r.date })),
+    ...data.treatments.map(r => ({ type: 'Intervenção', title: r.type, text: r.product, hiveId: r.hiveId, date: r.startDate })),
+    ...data.harvests.map(r => ({ type: 'Colheita', title: r.product, text: `${num(r.kg, 2)} kg`, hiveId: r.hiveId, date: r.date }))
   ].sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
 
   async function getIpmaJson(url) {
@@ -255,16 +268,16 @@
     return `<a class="brand" href="#" data-view="home" aria-label="MAIA, página inicial"><span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m12 2.8 7.8 4.5v9L12 20.8l-7.8-4.5v-9L12 2.8Z"/><path d="m8.5 9.2 3.5-2 3.5 2v4l-3.5 2-3.5-2v-4Z" fill="currentColor"/></svg></span><span>MAIA</span></a>`;
   }
   const navItems = [
-    ['dashboard', 'Painel principal', 'dashboard'], ['hives', 'Colmeias', 'hive'], ['monitoring', 'Monitorização', 'sensor'],
+    ['dashboard', 'Painel principal', 'dashboard'], ['apiaries', 'Apiários e mapa', 'pin'], ['hives', 'Colmeias', 'hive'], ['monitoring', 'Monitorização', 'sensor'],
     ['activities', 'Visitas e tarefas', 'task'], ['camera', 'Câmara e imagens', 'camera'], ['knowledge', 'Biblioteca apícola', 'book'],
-    ['profile', 'Perfil do apicultor', 'profile'], ['settings', 'Definições', 'settings']
+    ['harvests', 'Colheitas', 'weight'], ['alerts', 'Alertas', 'task'], ['reports', 'Relatórios', 'export'], ['profile', 'Perfil do apicultor', 'profile'], ['settings', 'Definições', 'settings']
   ];
   function renderTopbar() {
     const topbar = document.querySelector('#topbar');
     if (view === 'home') {
       topbar.innerHTML = `<div class="topbar-inner">${logo()}<nav class="top-nav" id="top-nav"><a href="#funcionalidades">Funcionalidades</a><a href="#sobre">Sobre a MAIA</a></nav><div class="top-tools"><button class="icon-button" data-action="theme-toggle" aria-label="Alternar tema">${icon(data.settings.theme === 'dark' ? 'sun' : 'moon')}</button><button class="button primary" data-action="show-auth">Entrar ${icon('arrow')}</button><button class="icon-button menu-button" data-action="menu" aria-label="Abrir menu">☰</button></div></div>`;
     } else {
-      topbar.innerHTML = `<div class="topbar-inner">${logo()}<nav class="top-nav" id="top-nav">${navItems.filter(([id]) => id !== 'profile').map(([id, label]) => `<a href="#${id}" data-view="${id}" class="${view === id || (view === 'hive-detail' && id === 'hives') || (view === 'knowledge-article' && id === 'knowledge') ? 'active' : ''}">${label}</a>`).join('')}</nav><div class="top-tools"><button class="icon-button" data-action="theme-toggle" aria-label="Alternar tema">${icon(data.settings.theme === 'dark' ? 'sun' : 'moon')}</button><button class="icon-button" data-view="profile" aria-label="Abrir perfil do apicultor" title="Perfil do apicultor">${icon('profile')}</button><button class="button" data-view="home">Página inicial</button><button class="icon-button menu-button" data-action="menu" aria-label="Abrir menu">☰</button></div></div>`;
+      topbar.innerHTML = `<div class="topbar-inner">${logo()}<nav class="top-nav" id="top-nav">${navItems.filter(([id]) => ['dashboard','apiaries','hives','monitoring','activities','settings'].includes(id)).map(([id, label]) => `<a href="#${id}" data-view="${id}" class="${view === id || (view === 'hive-detail' && id === 'hives') || (view === 'knowledge-article' && id === 'knowledge') ? 'active' : ''}">${label}</a>`).join('')}</nav><div class="top-tools"><button class="icon-button" data-action="theme-toggle" aria-label="Alternar tema">${icon(data.settings.theme === 'dark' ? 'sun' : 'moon')}</button><button class="icon-button" data-view="profile" aria-label="Abrir perfil do apicultor" title="Perfil do apicultor">${icon('profile')}</button><button class="button" data-view="home">Página inicial</button><button class="icon-button menu-button" data-action="menu" aria-label="Abrir menu">☰</button></div></div>`;
     }
     const account = window.MAIAFirebase?.getCurrentUser?.();
     if (account && view !== 'home') topbar.querySelector('.top-tools')?.insertAdjacentHTML('beforeend', `<span class="account-email" title="Conta Firebase">${esc(account.email || 'Conta MAIA')}</span><button class="button small" data-action="logout">Sair</button>`);
@@ -320,22 +333,13 @@
     const thresholds = data.settings.thresholds || {};
     const limits = Object.entries(thresholds).filter(([, v]) => v !== '' && v != null && Number.isFinite(Number(v)));
     const latest = latestMeasurements();
-    const alerts = [];
-    for (const r of latest) {
-      const v = sensorValues(r), label = hiveLabel(r.hiveId);
-      const set = value => value !== '' && value != null && Number.isFinite(Number(value));
-      if (set(thresholds.tempMax) && average(v.tAll) != null && average(v.tAll) > Number(thresholds.tempMax)) alerts.push(`${label}: temperatura acima do limite definido.`);
-      if (set(thresholds.tempMin) && average(v.tAll) != null && average(v.tAll) < Number(thresholds.tempMin)) alerts.push(`${label}: temperatura abaixo do limite definido.`);
-      if (set(thresholds.humidityMax) && average(v.hAll) != null && average(v.hAll) > Number(thresholds.humidityMax)) alerts.push(`${label}: humidade acima do limite definido.`);
-      if (set(thresholds.humidityMin) && average(v.hAll) != null && average(v.hAll) < Number(thresholds.humidityMin)) alerts.push(`${label}: humidade abaixo do limite definido.`);
-      if (set(thresholds.weightMin) && v.weight != null && v.weight < Number(thresholds.weightMin)) alerts.push(`${label}: peso abaixo do limite definido.`);
-    }
-    const openTasks = data.tasks.filter(t => !t.done && t.dueDate && t.dueDate <= today()).length;
-    if (openTasks) alerts.unshift(`${openTasks} tarefa${openTasks === 1 ? '' : 's'} por concluir com data de execução atingida.`);
-    if (!latest.length && limits.length && !openTasks) return `<div class="empty-state"><div><strong>Sem medições para avaliar</strong>Os limites estão definidos, mas ainda não chegaram leituras dos sensores.</div></div>`;
-    if (!limits.length && !openTasks) return `<div class="empty-state"><div><strong>Limites de alerta por definir</strong>${latest.length ? 'As medições existem, mas ainda não há limites definidos para avaliar alertas.' : 'Define limites nas definições e liga os sensores para acompanhar alertas reais.'}</div></div>`;
+    const alerts = alertMessages();
+    const openTasks = data.tasks.some(t => !t.done && t.dueDate && t.dueDate <= today());
+    const dueChecks = data.treatments.some(t => t.nextCheck && t.nextCheck <= dayOffset(3));
+    if (!latest.length && limits.length && !openTasks && !dueChecks) return `<div class="empty-state"><div><strong>Sem medições para avaliar</strong>Os limites estão definidos, mas ainda não chegaram leituras dos sensores.</div></div>`;
+    if (!limits.length && !openTasks && !dueChecks) return `<div class="empty-state"><div><strong>Sem alertas configurados ou pendentes</strong>${latest.length ? 'As medições existem, mas ainda não há limites definidos para avaliar alertas.' : 'Define limites nas definições ou cria tarefas e datas de verificação para acompanhar alertas.'}</div></div>`;
     if (!alerts.length) return `<div class="notice"><span class="notice-icon">✓</span><div><strong>Sem alertas ativos</strong><p>Não há medições fora dos limites configurados nem tarefas vencidas.</p></div></div>`;
-    return `<div class="grid">${alerts.slice(0, 5).map(a => `<div class="notice"><span class="notice-icon">!</span><div><strong>Alerta do apiário</strong><p>${esc(a)}</p></div></div>`).join('')}</div>`;
+    return `<div class="grid">${alerts.slice(0, 10).map(a => `<div class="notice"><span class="notice-icon">!</span><div><strong>Alerta do apiário</strong><p>${esc(a)}</p></div></div>`).join('')}</div>`;
   }
 
   function dashboardPage() {
@@ -362,7 +366,7 @@
     const cards = data.hives.map(h => {
       const latest = latestMeasurements().find(m => m.hiveId === h.identifier);
       const v = sensorValues(latest);
-      return `<article class="hive-card"><div><div class="hive-card-top"><span class="hive-avatar">${icon('hive')}</span><span class="status"><i class="dot ${latest ? 'ok' : ''}"></i>${latest ? 'Com medições' : 'Sem medições'}</span></div><h3>${esc(h.identifier)} · ${esc(h.name)}</h3><p>${icon('pin')} ${esc(h.location || 'Localização por indicar')}</p></div><div class="hive-card-foot"><span class="help-text">Instalada em ${fmtDate(h.installDate)}</span><button class="button small soft" data-action="hive-detail" data-id="${esc(h.identifier)}">Abrir ficha ${icon('arrow')}</button></div></article>`;
+      return `<article class="hive-card"><div><div class="hive-card-top"><span class="hive-avatar">${icon('hive')}</span><span class="status"><i class="dot ${latest ? 'ok' : ''}"></i>${latest ? 'Com medições' : 'Sem medições'}</span></div><h3>${esc(h.identifier)} · ${esc(h.name)}</h3><p>${icon('pin')} ${esc(h.location || 'Localização por indicar')}</p><p class="hive-apiary-label">Apiário: ${esc(apiaryLabel(h.apiaryId))}</p></div><div class="hive-card-foot"><span class="help-text">Instalada em ${fmtDate(h.installDate)}</span><button class="button small soft" data-action="hive-detail" data-id="${esc(h.identifier)}">Abrir ficha ${icon('arrow')}</button></div></article>`;
     }).join('');
     return `${pageHead('Colmeias', 'Identificação, localização e histórico individual.', action)}${data.hives.length ? `<div class="hive-grid">${cards}</div>` : `<div class="empty-state"><div><strong>Ainda não existem colmeias registadas</strong>Adiciona uma colmeia para começar a organizar o apiário.<div style="margin-top:13px"><button class="button primary" data-action="add-hive">${icon('plus')} Adicionar a primeira colmeia</button></div></div></div>`}`;
   }
@@ -373,11 +377,15 @@
     const records = sortedMeasurements(data.measurements.filter(m => m.hiveId === h.identifier));
     const vals = sensorValues(records.at(-1));
     const activity = activities().filter(a => a.hiveId === h.identifier);
-    return `${pageHead(`${esc(h.identifier)} · ${esc(h.name)}`, `${esc(h.location || 'Localização por indicar')} · Instalada em ${fmtDate(h.installDate)}`, `<button class="button" data-action="edit-hive" data-id="${esc(h.identifier)}">${icon('edit')} Editar colmeia</button>`)}
+    const health = [...data.healthRecords].filter(r => r.hiveId === h.identifier).sort((a,b) => new Date(b.date)-new Date(a.date));
+    const treatments = [...data.treatments].filter(r => r.hiveId === h.identifier).sort((a,b) => new Date(b.startDate)-new Date(a.startDate));
+    return `${pageHead(`${esc(h.identifier)} · ${esc(h.name)}`, `${esc(h.location || 'Localização por indicar')} · ${esc(apiaryLabel(h.apiaryId))} · Instalada em ${fmtDate(h.installDate)}`, `<button class="button" data-action="edit-hive" data-id="${esc(h.identifier)}">${icon('edit')} Editar colmeia</button>`)}
       <div class="section-row"><h2>Última medição</h2><button class="section-action" data-view="monitoring">Abrir monitorização →</button></div>
       <div class="grid stats-grid">${statCard('Temperatura média', average(vals.tAll) == null ? '<span class="data-empty">Sem dados</span>' : `${num(average(vals.tAll))}<small> °C</small>`, 'Leituras DHT disponíveis', 'temp', true)}${statCard('Humidade média', average(vals.hAll) == null ? '<span class="data-empty">Sem dados</span>' : `${num(average(vals.hAll))}<small> %</small>`, 'Leituras DHT disponíveis', 'drop')}${statCard('Peso atual', vals.weight == null ? '<span class="data-empty">Sem dados</span>' : `${num(vals.weight)}<small> kg</small>`, 'Célula de carga + HX711', 'weight', true)}${statCard('Medições guardadas', records.length, 'Recebidas da fonte configurada', 'sensor')}</div>
       <div class="section-row"><h2>Histórico desta colmeia</h2></div><div class="grid chart-grid">${chartCard('Temperatura', 'Média dos sensores disponíveis · °C', records, 'temperature')}${chartCard('Humidade', 'Média dos sensores disponíveis · %', records, 'humidity')}${chartCard('Peso', 'Célula de carga · kg', records, 'weight')}</div>
       <div class="two-col"><section><div class="section-row"><h2>Medições</h2></div>${latestReadingRows(records, 20)}</section><section><div class="section-row"><h2>Visitas e tarefas</h2></div>${activity.length ? `<div class="table-wrap"><table><thead><tr><th>Data</th><th>Tipo</th><th>Descrição</th></tr></thead><tbody>${activity.map(a => `<tr><td>${fmtDate(a.date)}</td><td>${esc(a.type)}</td><td>${esc(a.title)} · ${esc(a.text || '')}</td></tr>`).join('')}</tbody></table></div>` : `<div class="empty-state"><div><strong>Sem histórico de atividades</strong>Os registos desta colmeia aparecerão aqui.</div></div>`}</section></div>
+      <div class="two-col"><section><div class="section-row"><div><h2>Saúde da colónia</h2><p>${health.length} registo${health.length === 1 ? '' : 's'}</p></div><button class="button small primary" data-action="add-health" data-id="${esc(h.identifier)}">Registar observação</button></div>${health.length ? `<div class="table-wrap"><table><thead><tr><th>Data</th><th>Rainha</th><th>Criação</th><th>Força</th><th>Reservas</th><th>Observações</th></tr></thead><tbody>${health.slice(0,8).map(r => `<tr><td>${fmtDate(r.date)}</td><td>${esc(r.queen || '—')}</td><td>${esc(r.brood || '—')}</td><td>${esc(r.strength || '—')}</td><td>${esc(r.reserves || '—')}</td><td>${esc(r.notes || '—')}</td></tr>`).join('')}</tbody></table></div>` : `<div class="empty-state"><div><strong>Sem observações de saúde</strong>Regista o que observaste durante uma inspeção.</div></div>`}</section>
+      <section><div class="section-row"><div><h2>Tratamentos e controlo</h2><p>Registos e datas de acompanhamento.</p></div><button class="button small primary" data-action="add-treatment" data-id="${esc(h.identifier)}">Registar intervenção</button></div>${treatments.length ? `<div class="table-wrap"><table><thead><tr><th>Início</th><th>Tipo</th><th>Produto</th><th>Verificação</th><th>Notas</th></tr></thead><tbody>${treatments.slice(0,8).map(r => `<tr><td>${fmtDate(r.startDate)}</td><td>${esc(r.type)}</td><td>${esc(r.product || '—')}</td><td>${fmtDate(r.nextCheck)}</td><td>${esc(r.notes || '—')}</td></tr>`).join('')}</tbody></table></div>` : `<div class="empty-state"><div><strong>Sem tratamentos registados</strong>Guarda o nome e as datas indicadas pelo rótulo ou técnico.</div></div>`}</section></div>
       <div class="section-row"><button class="button" data-view="hives">← Voltar às colmeias</button><button class="button danger" data-action="delete-hive" data-id="${esc(h.identifier)}">${icon('trash')} Eliminar colmeia</button></div>`;
   }
 
@@ -431,7 +439,7 @@
     const profile = beekeeperProfile || {};
     return `${pageHead('Definições', 'Preferências, ligações e estado do sistema.')}
       <div class="settings-grid"><section class="card settings-card"><h2>Perfil do apicultor</h2><p>Informações pessoais e do apiário guardadas na tua conta MAIA.</p><div class="system-list"><div class="system-item"><span>Nome completo</span><strong>${esc(profile.fullName || user?.displayName || 'Não indicado')}</strong></div><div class="system-item"><span>Email</span><strong>${esc(user?.email || '—')}</strong></div><div class="system-item"><span>Telefone</span><strong>${esc(profile.phone || 'Não indicado')}</strong></div><div class="system-item"><span>Apiário</span><strong>${esc(profile.apiaryName || 'Não indicado')}</strong></div><div class="system-item"><span>Localização</span><strong>${esc(profile.apiaryLocation || 'Não indicada')}</strong></div></div><p class="help-text" style="margin-top:10px">Os dados opcionais aparecem como “Não indicado” se não foram preenchidos no registo.</p><div class="form-actions" style="margin-top:14px"><button class="button primary" data-action="edit-profile">Editar informações</button></div></section>
-      <section class="card settings-card"><h2>Conta e Firebase</h2><p>A conta é gerida pelo Firebase Authentication. As medições recebidas são guardadas no Cloud Firestore e associadas a esta conta.</p><div class="system-list"><div class="system-item"><span>Conta ativa</span><strong>${esc(user?.email || '—')}</strong></div><div class="system-item"><span>Cloud Firestore</span><strong>${esc(window.MAIAFirebase?.getDbStateLabel?.() || 'A verificar')}</strong></div></div><div class="form-actions" style="margin-top:14px"><button class="button" data-action="test-firebase">Testar ligação</button><button class="button danger" data-action="logout">Terminar sessão</button></div><p class="help-text" style="margin-top:10px">O nome das colmeias, visitas, tarefas e preferências continua guardado neste navegador nesta versão.</p></section>
+      <section class="card settings-card"><h2>Conta e Firebase</h2><p>A conta é gerida pelo Firebase Authentication. As medições recebidas são guardadas no Cloud Firestore e associadas a esta conta.</p><div class="system-list"><div class="system-item"><span>Conta ativa</span><strong>${esc(user?.email || '—')}</strong></div><div class="system-item"><span>Cloud Firestore</span><strong>${esc(window.MAIAFirebase?.getDbStateLabel?.() || 'A verificar')}</strong></div></div><div class="form-actions" style="margin-top:14px"><button class="button" data-action="test-firebase">Testar ligação</button><button class="button danger" data-action="logout">Terminar sessão</button></div><p class="help-text" style="margin-top:10px">Apiários, colmeias, visitas, tarefas, saúde, tratamentos, colheitas, fotografias e preferências ficam guardados neste navegador. Exporta cópias regularmente.</p></section>
       <section class="card settings-card"><h2>Aparência</h2><p>Escolhe um dos dois estilos. A preferência fica guardada neste navegador.</p><div class="theme-choices"><label class="theme-choice"><input type="radio" name="theme" value="light" ${s.theme === 'light' ? 'checked' : ''}><span class="theme-swatch"></span><span><strong>Claro</strong><small>Fundo claro e tons verdes</small></span></label><label class="theme-choice"><input type="radio" name="theme" value="dark" ${s.theme === 'dark' ? 'checked' : ''}><span class="theme-swatch dark"></span><span><strong>Escuro</strong><small>Fundo escuro e tons verdes</small></span></label></div></section>
       <section class="card settings-card"><h2>Assistente de apicultura</h2><p>Para responder a perguntas fora dos guias locais, liga um serviço de IA através de um servidor seguro.</p><form id="assistant-settings-form" class="form-grid"><div class="field full"><label for="assistant-url">Endereço do serviço</label><input id="assistant-url" type="url" value="${esc(s.assistantUrl || '')}" placeholder="https://o-teu-servidor.pt/api/chat"><small>O servidor deve aceitar pedidos JSON com o histórico da conversa e devolver uma resposta. Tem de permitir CORS para o site.</small></div><div class="field full"><div class="notice"><span class="notice-icon">i</span><div><strong>Privacidade e segurança</strong><p>Ao ligar o serviço, a pergunta e as últimas mensagens do chat são enviadas para esse endereço. Usa apenas um servidor de confiança. A chave da IA deve ficar no servidor; nunca a coloques aqui nem no código do site. Podes apagar o endereço para desligar.</p></div></div></div><div class="field full form-actions"><button class="button primary" type="submit">Guardar ligação</button></div></form><details><summary>Formato esperado do serviço</summary><p class="help-text">A MAIA envia um pedido POST com <code>messages</code> e <code>question</code>. A resposta deve ser JSON com uma propriedade <code>answer</code> em texto. O serviço deve responder em HTTPS e guardar qualquer chave de IA apenas no servidor.</p></details></section>
       <section class="card settings-card"><h2>Fonte de medições</h2><p>URL de uma API que publique JSON com as leituras reais do Arduino/ESP32.</p><form id="sensor-settings-form" class="form-grid"><div class="field full"><label for="sensor-url">URL da API</label><input id="sensor-url" type="url" value="${esc(s.sensorUrl || '')}" placeholder="http://192.168.1.50/api/measurements"><small>A origem tem de permitir pedidos do site (CORS) e devolver os dados no formato indicado abaixo.</small></div><div class="field"><label for="poll-seconds">Intervalo de atualização (segundos)</label><input id="poll-seconds" type="number" min="10" max="3600" step="5" value="${Number(s.pollSeconds) || 30}"></div><div class="field form-actions" style="align-self:end"><button class="button primary" type="submit">Guardar ligação</button></div></form><details><summary>Formato esperado da API</summary><p class="help-text">Cada medição identifica a colmeia pelo identificador criado em Gestão de colmeias. Troca os valores null por leituras recolhidas pelos sensores.</p><pre class="code-block">{
@@ -450,7 +458,8 @@
       <section class="card settings-card"><h2>Limites de alerta</h2><p>Os limites ficam desativados até serem definidos pelo apicultor. Não são aplicados valores padrão.</p><form id="threshold-form" class="form-grid"><div class="field"><label for="temp-min">Temperatura mínima (°C)</label><input id="temp-min" type="number" step="0.1" value="${esc(t.tempMin ?? '')}" placeholder="Desativado"></div><div class="field"><label for="temp-max">Temperatura máxima (°C)</label><input id="temp-max" type="number" step="0.1" value="${esc(t.tempMax ?? '')}" placeholder="Desativado"></div><div class="field"><label for="hum-min">Humidade mínima (%)</label><input id="hum-min" type="number" step="0.1" value="${esc(t.humidityMin ?? '')}" placeholder="Desativado"></div><div class="field"><label for="hum-max">Humidade máxima (%)</label><input id="hum-max" type="number" step="0.1" value="${esc(t.humidityMax ?? '')}" placeholder="Desativado"></div><div class="field"><label for="weight-min">Peso mínimo (kg)</label><input id="weight-min" type="number" step="0.1" value="${esc(t.weightMin ?? '')}" placeholder="Desativado"></div><div class="field form-actions" style="align-self:end"><button class="button primary" type="submit">Guardar limites</button></div></form></section>
       <section class="card settings-card"><h2>Estado do sistema</h2><p>Estado observado por esta aplicação.</p><div class="system-list"><div class="system-item"><span>Sensores</span><strong>${sensorState === 'connected' ? 'A receber dados' : sensorState === 'error' ? 'Sem resposta' : 'Não ligados'}</strong></div><div class="system-item"><span>ESP32-CAM</span><strong>${cameraState === 'connected' ? 'Stream disponível' : s.cameraUrl ? 'URL configurado; ligação pendente' : 'Não configurada'}</strong></div><div class="system-item"><span>Assistente de IA</span><strong>${s.assistantUrl ? 'URL guardado; ligação por confirmar' : 'Não ligado · base local ativa'}</strong></div><div class="system-item"><span>Base de dados online</span><strong>${esc(window.MAIAFirebase?.getDbStateLabel?.() || 'Não configurada')}</strong></div><div class="system-item"><span>Biblioteca apícola</span><strong>${knowledgeEntries().length} guias locais</strong></div><div class="system-item"><span>Armazenamento atual</span><strong>Firebase (medições) · navegador (restantes dados)</strong></div><div class="system-item"><span>Compatibilidade</span><strong>HTML · CSS · JavaScript · GitHub Pages</strong></div></div><p class="help-text" style="margin-top:12px">O GitHub Pages publica ficheiros estáticos. A ligação ao Firebase usa os SDKs web e as regras de segurança do Firestore.</p></section>
       <section class="card settings-card"><h2>Dados e cópias de segurança</h2><p>Exporta ou importa os registos guardados neste navegador.</p><div style="display:flex;flex-wrap:wrap;gap:9px"><button class="button" data-action="export">${icon('export')} Exportar dados</button><label class="button" for="import-file">Importar cópia<input id="import-file" type="file" accept="application/json" hidden></label><button class="button danger" data-action="clear-local">Apagar dados locais</button></div></section>
-      <section class="card settings-card"><h2>Sobre a MAIA</h2><p>Plataforma Inteligente de Gestão e Monitorização de Apiários.</p><div class="system-list"><div class="system-item"><span>Projeto</span><strong>Apicultura e tecnologia</strong></div><div class="system-item"><span>Versão</span><strong>Protótipo funcional · 1.1</strong></div><div class="system-item"><span>PWA</span><strong>Preparada para evolução futura</strong></div><div class="system-item"><span>Autenticação</span><strong>Firebase Authentication</strong></div></div></section></div>`;
+      <section class="card settings-card"><h2>Instalar e usar offline</h2><p>A MAIA pode ser instalada neste dispositivo e guarda a estrutura do site para abrir sem ligação. Mapas, Firebase, IPMA e sincronização continuam a precisar de Internet.</p><div class="form-actions" style="justify-content:flex-start"><button class="button primary" data-action="install-app">Instalar MAIA</button></div><p class="help-text" id="pwa-status">Se o botão não abrir a instalação, usa o menu do navegador e escolhe “Instalar esta aplicação”.</p></section>
+      <section class="card settings-card"><h2>Sobre a MAIA</h2><p>Plataforma Inteligente de Gestão e Monitorização de Apiários.</p><div class="system-list"><div class="system-item"><span>Projeto</span><strong>Apicultura e tecnologia</strong></div><div class="system-item"><span>Versão</span><strong>Protótipo funcional · 1.2</strong></div><div class="system-item"><span>PWA</span><strong>Instalação e cache offline ativadas</strong></div><div class="system-item"><span>Autenticação</span><strong>Firebase Authentication</strong></div></div></section></div>`;
   }
 
   function renderProfile() {
@@ -583,13 +592,146 @@
       <article class="knowledge-article"><p class="knowledge-lead">${esc(article.summary)}</p>${sections}<aside class="knowledge-advice"><strong>Nota MAIA</strong><p>Este guia é informativo. Para diagnóstico, tratamentos, segurança ou obrigações legais, confirma as fontes oficiais e pede ajuda a um apicultor experiente ou técnico.</p></aside><section class="knowledge-prompts"><h2>Perguntas que podes fazer à MAIA</h2><p>Escolhe uma pergunta para a assistente procurar a resposta neste tema.</p><div>${questionButtons}</div></section><section class="knowledge-references"><h2>Fontes para aprofundar</h2><div>${refs}</div></section></article>`;
   }
 
+  function renderApiaries() {
+    const action = `<button class="button primary" data-action="add-apiary">${icon('plus')} Adicionar apiário</button>`;
+    const cards = data.apiaries.map(apiary => {
+      const hives = data.hives.filter(h => h.apiaryId === apiary.id);
+      const lat = Number(apiary.latitude), lon = Number(apiary.longitude);
+      const hasCoords = apiary.latitude !== '' && apiary.longitude !== '' && Number.isFinite(lat) && lat >= -90 && lat <= 90 && Number.isFinite(lon) && lon >= -180 && lon <= 180;
+      const map = hasCoords
+        ? `<div class="map-frame-wrap"><iframe class="map-frame" loading="lazy" title="Mapa de ${esc(apiary.name)}" src="https://www.openstreetmap.org/export/embed.html?bbox=${lon - .015}%2C${lat - .01}%2C${lon + .015}%2C${lat + .01}&layer=mapnik&marker=${lat}%2C${lon}"></iframe></div><p class="help-text"><a href="https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=15/${lat}/${lon}" target="_blank" rel="noopener noreferrer">Abrir mapa maior ↗</a> · © OpenStreetMap</p>`
+        : `<div class="empty-state map-empty"><div><strong>Sem coordenadas no mapa</strong>Edita o apiário e indica latitude e longitude para o mostrar.</div></div>`;
+      return `<article class="card apiary-card"><div class="section-row" style="margin-top:0"><div><h2>${esc(apiary.name)}</h2><p>${esc(apiary.location || 'Localização por indicar')} · ${hives.length} colmeia${hives.length === 1 ? '' : 's'}</p></div><div class="apiary-actions"><button class="button small" data-action="edit-apiary" data-id="${esc(apiary.id)}">Editar</button><button class="button small danger" data-action="delete-apiary" data-id="${esc(apiary.id)}">Eliminar</button></div></div>${map}<div class="apiary-hives">${hives.length ? hives.map(h => `<button class="button small soft" data-action="hive-detail" data-id="${esc(h.identifier)}">${esc(h.identifier)} · ${esc(h.name)}</button>`).join('') : '<span class="help-text">Ainda não há colmeias associadas.</span>'}</div></article>`;
+    }).join('');
+    return `${pageHead('Apiários e mapa', 'Organiza os locais de trabalho, associa colmeias e guarda coordenadas.', action)}<div class="notice"><span class="notice-icon">i</span><div><strong>Mapa dos apiários</strong><p>O mapa usa coordenadas que tu indicas e OpenStreetMap. O mapa precisa de ligação à Internet; os restantes registos continuam disponíveis offline.</p></div></div>${cards || `<div class="empty-state"><div><strong>Ainda não há apiários</strong>Cria o primeiro local para depois associares as colmeias.<div style="margin-top:13px"><button class="button primary" data-action="add-apiary">${icon('plus')} Criar apiário</button></div></div></div>`}<section class="card apiary-unassigned"><h2>Colmeias sem apiário</h2><div class="apiary-hives">${data.hives.filter(h => !h.apiaryId || !apiaryFor(h.apiaryId)).map(h => `<button class="button small soft" data-action="hive-detail" data-id="${esc(h.identifier)}">${esc(h.identifier)} · ${esc(h.name)}</button>`).join('') || '<span class="help-text">Todas as colmeias estão associadas a um apiário.</span>'}</div></section>`;
+  }
+
+  function renderHarvests() {
+    const options = data.hives.map(h => `<option value="${esc(h.identifier)}">${esc(h.identifier)} · ${esc(h.name)}</option>`).join('');
+    const records = [...data.harvests].sort((a,b) => new Date(b.date)-new Date(a.date));
+    const total = records.reduce((sum, item) => sum + (Number(item.kg) || 0), 0);
+    const year = String(new Date().getFullYear());
+    const yearTotal = records.filter(item => String(item.date || '').startsWith(year)).reduce((sum, item) => sum + (Number(item.kg) || 0), 0);
+    return `${pageHead('Colheitas', 'Regista a produção real por data, colmeia e tipo de produto.')}
+      <div class="grid stats-grid harvest-stats">${statCard('Total registado', `${num(total)}<small> kg</small>`, `${records.length} registo${records.length === 1 ? '' : 's'} guardado${records.length === 1 ? '' : 's'}`, 'weight')}${statCard(`Total em ${year}`, `${num(yearTotal)}<small> kg</small>`, 'Calculado a partir dos teus registos', 'export', true)}</div>
+      <section class="card"><h2 style="margin:0 0 15px;font-size:.98rem">Adicionar colheita</h2><form id="harvest-form" class="form-grid"><div class="field"><label for="harvest-date">Data *</label><input id="harvest-date" type="date" value="${today()}" required></div><div class="field"><label for="harvest-hive">Colmeia</label><select id="harvest-hive"><option value="">Apiário / sem associação</option>${options}</select></div><div class="field"><label for="harvest-product">Produto</label><select id="harvest-product"><option>Mel</option><option>Pólen</option><option>Cera</option><option>Própolis</option><option>Outro</option></select></div><div class="field"><label for="harvest-kg">Quantidade (kg) *</label><input id="harvest-kg" type="number" min="0.01" max="10000" step="0.01" required placeholder="Ex.: 12.5"></div><div class="field full"><label for="harvest-notes">Notas</label><textarea id="harvest-notes" maxlength="500" placeholder="Lote, observações ou destino"></textarea></div><div class="field full form-actions"><button class="button primary" type="submit">Guardar colheita</button></div></form></section>
+      <div class="section-row"><div><h2>Histórico de colheitas</h2><p>Os totais são a soma dos registos inseridos.</p></div></div>${records.length ? `<div class="table-wrap"><table><thead><tr><th>Data</th><th>Colmeia</th><th>Produto</th><th>Quantidade</th><th>Notas</th><th></th></tr></thead><tbody>${records.map(item => `<tr><td>${fmtDate(item.date)}</td><td>${esc(hiveLabel(item.hiveId))}</td><td>${esc(item.product)}</td><td>${num(item.kg,2)} kg</td><td>${esc(item.notes || '—')}</td><td><button class="icon-button" data-action="delete-harvest" data-id="${esc(item.id)}" aria-label="Eliminar registo de colheita">${icon('trash')}</button></td></tr>`).join('')}</tbody></table></div>` : `<div class="empty-state"><div><strong>Sem colheitas registadas</strong>Adiciona os teus valores para acompanhares a produção ao longo do tempo.</div></div>`}`;
+  }
+
+  function renderAlertsPage() {
+    const tasks = data.tasks.filter(t => !t.done && t.dueDate).sort((a,b) => String(a.dueDate).localeCompare(String(b.dueDate)));
+    const checks = data.treatments.filter(t => t.nextCheck && t.nextCheck <= dayOffset(7)).sort((a,b) => String(a.nextCheck).localeCompare(String(b.nextCheck)));
+    const permission = 'Notification' in window ? Notification.permission : 'unsupported';
+    const notificationLabel = permission === 'granted' ? 'Notificações ativadas neste navegador' : permission === 'denied' ? 'Notificações bloqueadas nas definições do navegador' : permission === 'unsupported' ? 'Este navegador não suporta notificações' : 'Ativar notificações neste navegador';
+    return `${pageHead('Alertas e lembretes', 'Limites de sensores, tarefas com data atingida e datas de acompanhamento.')}
+      <div class="notice"><span class="notice-icon">i</span><div><strong>Os alertas usam os teus dados</strong><p>São calculados a partir de medições recebidas, limites que definires, tarefas abertas e datas que registares. Notificações aparecem apenas quando o site está aberto e este navegador as permite.</p></div><button class="button small" data-action="enable-alert-notifications" ${permission === 'granted' || permission === 'denied' || permission === 'unsupported' ? 'disabled' : ''}>${esc(notificationLabel)}</button></div>
+      <section><div class="section-row"><h2>Alertas ativos</h2><button class="button small" data-view="settings">Configurar limites</button></div>${currentAlerts()}</section>
+      <div class="two-col"><section><div class="section-row"><h2>Tarefas por concluir</h2></div>${tasks.length ? `<div class="table-wrap"><table><thead><tr><th>Data prevista</th><th>Tarefa</th><th>Colmeia</th><th>Estado</th></tr></thead><tbody>${tasks.map(t => `<tr><td>${fmtDate(t.dueDate)}${t.dueDate < today() ? ' · Atrasada' : ''}</td><td>${esc(t.title)}</td><td>${esc(hiveLabel(t.hiveId))}</td><td><button class="button small" data-action="toggle-task" data-id="${esc(t.id)}">Concluir</button></td></tr>`).join('')}</tbody></table></div>` : `<div class="empty-state"><div><strong>Sem tarefas abertas</strong>As tarefas que criares aparecem aqui.</div></div>`}</section>
+      <section><div class="section-row"><h2>Verificações de tratamentos</h2></div>${checks.length ? `<div class="table-wrap"><table><thead><tr><th>Data</th><th>Colmeia</th><th>Tipo</th><th>Produto</th></tr></thead><tbody>${checks.map(t => `<tr><td>${fmtDate(t.nextCheck)}${t.nextCheck < today() ? ' · Atrasada' : ''}</td><td>${esc(hiveLabel(t.hiveId))}</td><td>${esc(t.type)}</td><td>${esc(t.product || '—')}</td></tr>`).join('')}</tbody></table></div>` : `<div class="empty-state"><div><strong>Sem verificações próximas</strong>As datas registadas para os tratamentos aparecem aqui.</div></div>`}</section></div>`;
+  }
+
+  function dayOffset(days) { const date = new Date(); date.setDate(date.getDate() + days); return date.toISOString().slice(0,10); }
+
+  function renderReports() {
+    const totals = data.harvests.reduce((sum, item) => sum + (Number(item.kg) || 0), 0);
+    return `${pageHead('Relatórios', 'Resumo dos registos e exportação para folha de cálculo ou PDF.', `<div class="report-actions"><button class="button" data-action="download-csv">Exportar CSV</button><button class="button primary" data-action="print-report">Imprimir / Guardar PDF</button></div>`)}
+      <div id="report-content" class="report-page"><header class="report-title"><p class="eyebrow">MAIA · Gestão apícola</p><h1>Relatório do apiário</h1><p>Gerado em ${fmtDateTime(new Date().toISOString())}</p></header><div class="notice"><span class="notice-icon">i</span><div><strong>Origem dos dados</strong><p>Este relatório reúne os registos disponíveis neste navegador e as medições carregadas. Usa Exportar CSV para folha de cálculo ou Imprimir / Guardar PDF para criar um PDF.</p></div></div>
+      <div class="grid stats-grid">${statCard('Apiários', data.apiaries.length, 'Locais registados', 'pin')}${statCard('Colmeias', data.hives.length, 'Colmeias registadas', 'hive')}${statCard('Visitas', data.visits.length, 'Registos de visita', 'visit')}${statCard('Medições', data.measurements.length, 'Leituras carregadas', 'sensor')}${statCard('Saúde', data.healthRecords.length, 'Observações de colónias', 'bee')}${statCard('Tratamentos', data.treatments.length, 'Intervenções registadas', 'task')}${statCard('Colheita total', `${num(totals)}<small> kg</small>`, 'Soma das quantidades registadas', 'weight', true)}</div>
+      <div class="section-row"><h2>Resumo por apiário</h2></div>${data.apiaries.length ? `<div class="table-wrap"><table><thead><tr><th>Apiário</th><th>Localização</th><th>Colmeias</th><th>Visitas</th><th>Colheita (kg)</th></tr></thead><tbody>${data.apiaries.map(a => { const hs = data.hives.filter(h => h.apiaryId === a.id); const ids = new Set(hs.map(h => h.identifier)); const kg = data.harvests.filter(r => ids.has(r.hiveId)).reduce((s,r) => s + (Number(r.kg)||0),0); return `<tr><td>${esc(a.name)}</td><td>${esc(a.location || '—')}</td><td>${hs.length}</td><td>${data.visits.filter(v => ids.has(v.hiveId)).length}</td><td>${num(kg,2)}</td></tr>`; }).join('')}</tbody></table></div>` : `<div class="empty-state"><div><strong>Sem apiários para resumir</strong>Os dados gerais continuam disponíveis nas exportações.</div></div>`}
+      <p class="help-text">Gerado em ${fmtDateTime(new Date().toISOString())}. Os números refletem apenas registos introduzidos na MAIA.</p></div>`;
+  }
+
+  function apiaryForm(existing = null) {
+    const a = existing || {};
+    openModal(existing ? 'Editar apiário' : 'Adicionar apiário', 'Guarda um local e, se quiseres, as coordenadas do mapa.', `<form id="apiary-form" class="form-grid"><div class="field full"><label for="apiary-name">Nome *</label><input id="apiary-name" maxlength="100" required value="${esc(a.name || '')}" placeholder="Ex.: Apiário da Serra"></div><div class="field full"><label for="apiary-location">Localização</label><input id="apiary-location" maxlength="160" value="${esc(a.location || '')}" placeholder="Localidade ou concelho"></div><div class="field"><label for="apiary-latitude">Latitude</label><input id="apiary-latitude" type="number" min="-90" max="90" step="any" value="${esc(a.latitude ?? '')}" placeholder="Ex.: 38.7223"></div><div class="field"><label for="apiary-longitude">Longitude</label><input id="apiary-longitude" type="number" min="-180" max="180" step="any" value="${esc(a.longitude ?? '')}" placeholder="Ex.: -9.1393"></div><div class="field full"><label for="apiary-notes">Notas</label><textarea id="apiary-notes" maxlength="500">${esc(a.notes || '')}</textarea></div><div class="field full form-actions"><button class="button" type="button" data-action="close-modal">Cancelar</button><button class="button primary" type="submit">${existing ? 'Guardar alterações' : 'Criar apiário'}</button></div></form>`);
+    document.querySelector('#apiary-form')?.addEventListener('submit', event => {
+      event.preventDefault();
+      const lat = document.querySelector('#apiary-latitude').value;
+      const lon = document.querySelector('#apiary-longitude').value;
+      if ((lat && !lon) || (!lat && lon)) { notify('Preenche latitude e longitude para mostrar o mapa.'); return; }
+      const values = { name: document.querySelector('#apiary-name').value.trim(), location: document.querySelector('#apiary-location').value.trim(), latitude: lat === '' ? '' : Number(lat), longitude: lon === '' ? '' : Number(lon), notes: document.querySelector('#apiary-notes').value.trim() };
+      if (existing) Object.assign(existing, values); else data.apiaries.push({ id: uid(), ...values, createdAt: new Date().toISOString() });
+      persist(); closeModal(); render(); notify(existing ? 'Apiário atualizado.' : 'Apiário criado.');
+    });
+  }
+
+  function hiveRecordForm(kind, hiveId) {
+    const hive = hiveFor(hiveId);
+    if (!hive) { notify('Não encontrei essa colmeia.'); return; }
+    if (kind === 'health') {
+      openModal('Observação de saúde', `Registo da colónia ${hive.identifier}.`, `<form id="health-form" class="form-grid"><div class="field"><label for="health-date">Data *</label><input id="health-date" type="date" value="${today()}" required></div><div class="field"><label for="health-queen">Rainha observada</label><select id="health-queen"><option>Não verificado</option><option>Observada</option><option>Não observada</option><option>Indícios de postura</option></select></div><div class="field"><label for="health-brood">Criação</label><select id="health-brood"><option>Não avaliada</option><option>Regular</option><option>Irregular</option><option>Não observada</option></select></div><div class="field"><label for="health-strength">Força da colónia</label><select id="health-strength"><option>Não avaliada</option><option>Forte</option><option>Moderada</option><option>Fraca</option></select></div><div class="field"><label for="health-reserves">Reservas</label><select id="health-reserves"><option>Não avaliadas</option><option>Adequadas</option><option>Baixas</option><option>Não observadas</option></select></div><div class="field full"><label for="health-notes">Observações *</label><textarea id="health-notes" maxlength="1000" required placeholder="Regista apenas o que observaste."></textarea></div><div class="field full form-actions"><button class="button" type="button" data-action="close-modal">Cancelar</button><button class="button primary" type="submit">Guardar observação</button></div></form>`);
+      document.querySelector('#health-form')?.addEventListener('submit', event => { event.preventDefault(); data.healthRecords.push({ id: uid(), hiveId: hive.identifier, date: document.querySelector('#health-date').value, queen: document.querySelector('#health-queen').value, brood: document.querySelector('#health-brood').value, strength: document.querySelector('#health-strength').value, reserves: document.querySelector('#health-reserves').value, notes: document.querySelector('#health-notes').value.trim() }); persist(); closeModal(); render(); notify('Observação de saúde guardada.'); });
+      return;
+    }
+    openModal('Tratamento e controlo', `Regista apenas a intervenção realizada e as datas indicadas pelo rótulo ou técnico.`, `<form id="treatment-form" class="form-grid"><div class="field"><label for="treatment-start">Data de início *</label><input id="treatment-start" type="date" value="${today()}" required></div><div class="field"><label for="treatment-type">Motivo / controlo *</label><select id="treatment-type"><option>Monitorização da Varroa</option><option>Tratamento sanitário</option><option>Outro controlo</option><option>Outra intervenção</option></select></div><div class="field"><label for="treatment-product">Produto ou método registado</label><input id="treatment-product" maxlength="120" placeholder="Opcional"></div><div class="field"><label for="treatment-lot">Lote / referência</label><input id="treatment-lot" maxlength="80" placeholder="Opcional"></div><div class="field"><label for="treatment-end">Data de fim (se aplicável)</label><input id="treatment-end" type="date"></div><div class="field"><label for="treatment-check">Próxima verificação</label><input id="treatment-check" type="date"></div><div class="field full"><label for="treatment-notes">Notas</label><textarea id="treatment-notes" maxlength="1000" placeholder="Observações; não registes uma dose fora das instruções oficiais."></textarea><small>A MAIA guarda o teu registo, mas não recomenda produto, dose nem calendário. Segue o rótulo autorizado e a orientação técnica.</small></div><div class="field full form-actions"><button class="button" type="button" data-action="close-modal">Cancelar</button><button class="button primary" type="submit">Guardar registo</button></div></form>`);
+    document.querySelector('#treatment-form')?.addEventListener('submit', event => { event.preventDefault(); data.treatments.push({ id: uid(), hiveId: hive.identifier, startDate: document.querySelector('#treatment-start').value, type: document.querySelector('#treatment-type').value, product: document.querySelector('#treatment-product').value.trim(), lot: document.querySelector('#treatment-lot').value.trim(), endDate: document.querySelector('#treatment-end').value, nextCheck: document.querySelector('#treatment-check').value, notes: document.querySelector('#treatment-notes').value.trim() }); persist(); closeModal(); render(); notify('Registo de intervenção guardado.'); });
+  }
+
+  function csvCell(value) {
+    let text = String(value ?? '');
+    if (/^[=+@-]/.test(text)) text = `'${text}`;
+    return `"${text.replaceAll('"', '""')}"`;
+  }
+  function downloadCsv() {
+    const rows = [['Categoria','Data','Apiário','Colmeia','Detalhe','Valor','Notas']];
+    const apiaryForHive = id => apiaryLabel(hiveFor(id)?.apiaryId);
+    data.hives.forEach(h => rows.push(['Colmeia', h.installDate, apiaryLabel(h.apiaryId), h.identifier, h.name, '', h.notes]));
+    data.visits.forEach(v => rows.push(['Visita', v.date, apiaryForHive(v.hiveId), hiveLabel(v.hiveId), v.type, '', v.notes]));
+    data.tasks.forEach(t => rows.push(['Tarefa', t.dueDate, apiaryForHive(t.hiveId), hiveLabel(t.hiveId), `${t.title} (${t.done ? 'concluída' : 'por concluir'})`, '', t.notes]));
+    data.healthRecords.forEach(r => rows.push(['Saúde', r.date, apiaryForHive(r.hiveId), hiveLabel(r.hiveId), `Rainha: ${r.queen}; criação: ${r.brood}; força: ${r.strength}; reservas: ${r.reserves}`, '', r.notes]));
+    data.treatments.forEach(t => rows.push(['Intervenção', t.startDate, apiaryForHive(t.hiveId), hiveLabel(t.hiveId), `${t.type}; produto: ${t.product}; lote: ${t.lot}; fim: ${t.endDate}; verificação: ${t.nextCheck}`, '', t.notes]));
+    data.harvests.forEach(h => rows.push(['Colheita', h.date, apiaryForHive(h.hiveId), hiveLabel(h.hiveId), h.product, `${h.kg} kg`, h.notes]));
+    data.measurements.forEach(m => { const v = sensorValues(m); rows.push(['Medição', m.measuredAt, apiaryForHive(m.hiveId), hiveLabel(m.hiveId), 'Temperatura média °C / humidade média % / peso kg', `${average(v.tAll) ?? ''} / ${average(v.hAll) ?? ''} / ${v.weight ?? ''}`, '']); });
+    const csv = '\ufeff' + rows.map(row => row.map(csvCell).join(';')).join('\r\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const anchor = document.createElement('a'); anchor.href = url; anchor.download = `maia-relatorio-${today()}.csv`; anchor.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    notify('Relatório CSV transferido.');
+  }
+
+  function alertMessages() {
+    const thresholds = data.settings.thresholds || {};
+    const latest = latestMeasurements();
+    const alerts = [];
+    const set = value => value !== '' && value != null && Number.isFinite(Number(value));
+    for (const record of latest) {
+      const values = sensorValues(record), label = hiveLabel(record.hiveId), temp = average(values.tAll), humidity = average(values.hAll);
+      if (set(thresholds.tempMax) && temp != null && temp > Number(thresholds.tempMax)) alerts.push(`${label}: temperatura acima do limite definido (${num(temp)} °C).`);
+      if (set(thresholds.tempMin) && temp != null && temp < Number(thresholds.tempMin)) alerts.push(`${label}: temperatura abaixo do limite definido (${num(temp)} °C).`);
+      if (set(thresholds.humidityMax) && humidity != null && humidity > Number(thresholds.humidityMax)) alerts.push(`${label}: humidade acima do limite definido (${num(humidity)} %).`);
+      if (set(thresholds.humidityMin) && humidity != null && humidity < Number(thresholds.humidityMin)) alerts.push(`${label}: humidade abaixo do limite definido (${num(humidity)} %).`);
+      if (set(thresholds.weightMin) && values.weight != null && values.weight < Number(thresholds.weightMin)) alerts.push(`${label}: peso abaixo do limite definido (${num(values.weight)} kg).`);
+    }
+    const overdue = data.tasks.filter(task => !task.done && task.dueDate && task.dueDate <= today()).length;
+    if (overdue) alerts.unshift(`${overdue} tarefa${overdue === 1 ? '' : 's'} por concluir com data de execução atingida.`);
+    for (const treatment of data.treatments.filter(item => item.nextCheck && item.nextCheck <= dayOffset(3))) {
+      alerts.push(`${hiveLabel(treatment.hiveId)}: verificar o registo “${treatment.type}” até ${fmtDate(treatment.nextCheck)}.`);
+    }
+    return alerts;
+  }
+  function sendBrowserAlerts() {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    const seen = new Set(data.settings.alertNotificationsSeen || []);
+    let changed = false;
+    for (const message of alertMessages()) {
+      const key = `${today()}|${message}`;
+      if (seen.has(key)) continue;
+      try { new Notification('Alerta MAIA', { body: message, tag: key }); seen.add(key); changed = true; }
+      catch (error) { console.warn('Não foi possível mostrar uma notificação MAIA:', error); }
+    }
+    if (changed) { data.settings.alertNotificationsSeen = [...seen].slice(-100); persist(); }
+  }
+
   function renderPage() {
     switch (view) {
       case 'dashboard': return dashboardPage();
+      case 'apiaries': return renderApiaries();
       case 'hives': return renderHives();
       case 'hive-detail': return renderHiveDetail();
       case 'monitoring': return renderMonitoring();
       case 'activities': return renderActivities();
+      case 'harvests': return renderHarvests();
+      case 'alerts': return renderAlertsPage();
+      case 'reports': return renderReports();
       case 'camera': return renderCamera();
       case 'knowledge': return renderKnowledge();
       case 'knowledge-article': return renderKnowledgeArticle();
@@ -607,6 +749,7 @@
     setTheme(data.settings.theme);
     updateChatDisclosure();
     if (view === 'dashboard') void loadIpmaForecast();
+    sendBrowserAlerts();
   }
 
   function openModal(title, subtitle, body) {
@@ -624,13 +767,14 @@
   function closeModal() { document.querySelector('#modal-root').innerHTML = ''; }
   function hiveForm(existing = null) {
     const h = existing || {};
-    openModal(existing ? 'Editar colmeia' : 'Adicionar colmeia', 'Guarda os dados de identificação e localização.', `<form id="hive-form" class="form-grid"><input type="hidden" id="hive-original" value="${esc(h.identifier || '')}"><div class="field"><label for="hive-identifier">Identificação individual *</label><input id="hive-identifier" maxlength="30" required value="${esc(h.identifier || '')}" placeholder="Ex.: COL-01"></div><div class="field"><label for="hive-name">Nome ou tipo *</label><input id="hive-name" maxlength="70" required value="${esc(h.name || '')}" placeholder="Ex.: Lusitana"></div><div class="field"><label for="hive-location">Localização</label><input id="hive-location" maxlength="120" value="${esc(h.location || '')}" placeholder="Apiário ou coordenadas"></div><div class="field"><label for="hive-install">Data de instalação</label><input id="hive-install" type="date" value="${esc(h.installDate || '')}"></div><div class="field full"><label for="hive-notes">Notas</label><textarea id="hive-notes" maxlength="500" placeholder="Observações sobre a colmeia">${esc(h.notes || '')}</textarea></div><div class="field full form-actions"><button class="button" type="button" data-action="close-modal">Cancelar</button><button class="button primary" type="submit">${existing ? 'Guardar alterações' : 'Adicionar colmeia'}</button></div></form>`);
+    const apiaryOptions = data.apiaries.map(a => `<option value="${esc(a.id)}" ${h.apiaryId === a.id ? 'selected' : ''}>${esc(a.name)}</option>`).join('');
+    openModal(existing ? 'Editar colmeia' : 'Adicionar colmeia', 'Guarda os dados de identificação e localização.', `<form id="hive-form" class="form-grid"><input type="hidden" id="hive-original" value="${esc(h.identifier || '')}"><div class="field"><label for="hive-identifier">Identificação individual *</label><input id="hive-identifier" maxlength="30" required value="${esc(h.identifier || '')}" placeholder="Ex.: COL-01"></div><div class="field"><label for="hive-name">Nome ou tipo *</label><input id="hive-name" maxlength="70" required value="${esc(h.name || '')}" placeholder="Ex.: Lusitana"></div><div class="field"><label for="hive-apiary">Apiário</label><select id="hive-apiary"><option value="">Sem apiário atribuído</option>${apiaryOptions}</select></div><div class="field"><label for="hive-location">Localização da colmeia</label><input id="hive-location" maxlength="120" value="${esc(h.location || '')}" placeholder="Opcional"></div><div class="field"><label for="hive-install">Data de instalação</label><input id="hive-install" type="date" value="${esc(h.installDate || '')}"></div><div class="field full"><label for="hive-notes">Notas</label><textarea id="hive-notes" maxlength="500" placeholder="Observações sobre a colmeia">${esc(h.notes || '')}</textarea></div><div class="field full form-actions"><button class="button" type="button" data-action="close-modal">Cancelar</button><button class="button primary" type="submit">${existing ? 'Guardar alterações' : 'Adicionar colmeia'}</button></div></form>`);
     document.querySelector('#hive-form').addEventListener('submit', event => {
       event.preventDefault();
       const original = document.querySelector('#hive-original').value;
       const identifier = document.querySelector('#hive-identifier').value.trim().toUpperCase();
       if (data.hives.some(item => item.identifier.toUpperCase() === identifier && item.identifier !== original)) { notify('Já existe uma colmeia com essa identificação.'); return; }
-      const values = { identifier, name: document.querySelector('#hive-name').value.trim(), location: document.querySelector('#hive-location').value.trim(), installDate: document.querySelector('#hive-install').value, notes: document.querySelector('#hive-notes').value.trim() };
+      const values = { identifier, name: document.querySelector('#hive-name').value.trim(), apiaryId: document.querySelector('#hive-apiary').value, location: document.querySelector('#hive-location').value.trim(), installDate: document.querySelector('#hive-install').value, notes: document.querySelector('#hive-notes').value.trim() };
       if (existing) Object.assign(existing, values); else data.hives.push({ id: uid(), ...values, createdAt: new Date().toISOString() });
       persist(); closeModal(); render(); notify(existing ? 'Colmeia atualizada.' : 'Colmeia adicionada.');
     });
@@ -751,6 +895,35 @@
   el.innerHTML = icon(data.settings.theme === 'dark' ? 'sun' : 'moon');
 }
       if (action === 'add-hive') hiveForm();
+      if (action === 'add-apiary') apiaryForm();
+      if (action === 'edit-apiary') apiaryForm(apiaryFor(id));
+      if (action === 'delete-apiary' && confirm('Eliminar este apiário? As colmeias ficam guardadas e passam a estar sem apiário associado.')) {
+        data.apiaries = data.apiaries.filter(item => item.id !== id);
+        data.hives.forEach(hive => { if (hive.apiaryId === id) hive.apiaryId = ''; });
+        persist(); render(); notify('Apiário eliminado; as colmeias foram mantidas.');
+      }
+      if (action === 'add-health') hiveRecordForm('health', id);
+      if (action === 'add-treatment') hiveRecordForm('treatment', id);
+      if (action === 'delete-harvest' && confirm('Eliminar este registo de colheita?')) { data.harvests = data.harvests.filter(item => item.id !== id); persist(); render(); notify('Registo de colheita eliminado.'); }
+      if (action === 'download-csv') downloadCsv();
+      if (action === 'print-report') window.print();
+      if (action === 'enable-alert-notifications') {
+        if (!('Notification' in window)) { notify('Este navegador não suporta notificações.'); return; }
+        try {
+          const permission = await Notification.requestPermission();
+          if (permission === 'granted') { sendBrowserAlerts(); notify('Notificações ativadas neste navegador.'); }
+          else notify(permission === 'denied' ? 'O navegador bloqueou notificações. Podes alterá-lo nas permissões do site.' : 'Não foram autorizadas notificações.');
+          if (view === 'alerts') render();
+        } catch { notify('Não foi possível pedir permissão de notificações neste navegador.'); }
+      }
+      if (action === 'install-app') {
+        if (deferredInstallPrompt) {
+          deferredInstallPrompt.prompt();
+          const choice = await deferredInstallPrompt.userChoice;
+          deferredInstallPrompt = null;
+          notify(choice?.outcome === 'accepted' ? 'A instalação da MAIA foi iniciada.' : 'Instalação cancelada.');
+        } else notify('Abre o menu do navegador e escolhe “Instalar esta aplicação” ou “Adicionar ao ecrã principal”.');
+      }
       if (action === 'edit-profile') editProfileForm();
       if (action === 'hive-detail') { selectedHive = id; view = 'hive-detail'; render(); }
       if (action === 'back-to-knowledge') { view = 'knowledge'; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
@@ -778,7 +951,7 @@
         catch (error) { notify(`Não foi possível ligar ao Firestore: ${error.message}`); }
         if (view === 'settings') render();
       }
-      if (action === 'clear-local' && confirm('Apagar colmeias, tarefas, visitas, medições, fotografias, resultados de questionários e definições guardadas neste navegador?')) { Object.values(KEYS).forEach(k => localStorage.removeItem(k)); const userId = window.MAIAFirebase?.getCurrentUser?.()?.uid; if (userId) localStorage.removeItem(`${KEYS.knowledgeQuiz}.${userId}`); location.reload(); }
+      if (action === 'clear-local' && confirm('Apagar apiários, colmeias, visitas, tarefas, saúde, tratamentos, colheitas, medições, fotografias, questionários e definições deste navegador?')) { Object.values(KEYS).forEach(k => localStorage.removeItem(k)); const userId = window.MAIAFirebase?.getCurrentUser?.()?.uid; if (userId) { localStorage.removeItem(`${KEYS.knowledgeQuiz}.${userId}`); localStorage.removeItem(`${KEYS.measurements}.${userId}`); } location.reload(); }
     }));
 
     document.querySelector('#monitor-hive')?.addEventListener('change', event => { selectedHive = event.target.value || null; render(); });
@@ -834,6 +1007,13 @@
       event.preventDefault(); data.tasks.push({ id: uid(), hiveId: document.querySelector('#task-hive').value, title: document.querySelector('#task-title').value.trim(), dueDate: document.querySelector('#task-date').value, notes: document.querySelector('#task-notes').value.trim(), done: false, createdAt: new Date().toISOString() });
       persist(); render(); notify('Tarefa adicionada.');
     });
+    document.querySelector('#harvest-form')?.addEventListener('submit', event => {
+      event.preventDefault();
+      const kg = Number(document.querySelector('#harvest-kg').value);
+      if (!Number.isFinite(kg) || kg <= 0) { notify('Indica uma quantidade superior a zero.'); return; }
+      data.harvests.push({ id: uid(), date: document.querySelector('#harvest-date').value, hiveId: document.querySelector('#harvest-hive').value, product: document.querySelector('#harvest-product').value, kg, notes: document.querySelector('#harvest-notes').value.trim(), createdAt: new Date().toISOString() });
+      persist(); render(); notify('Colheita guardada.');
+    });
     document.querySelector('#sensor-settings-form')?.addEventListener('submit', event => {
       event.preventDefault(); data.settings.sensorUrl = document.querySelector('#sensor-url').value.trim(); data.settings.pollSeconds = Math.max(10, Math.min(3600, Number(document.querySelector('#poll-seconds').value) || 30)); persist(); startPolling(); render(); notify('Fonte de medições guardada.');
     });
@@ -875,7 +1055,7 @@
         const imported = JSON.parse(await file.text());
         if (!Array.isArray(imported.hives) || !Array.isArray(imported.tasks) || !Array.isArray(imported.measurements)) throw new Error('A cópia não tem o formato esperado.');
         if (!confirm('Importar esta cópia e substituir os dados atuais?')) return;
-        data.hives = imported.hives; data.tasks = imported.tasks; data.visits = imported.visits || []; data.measurements = imported.measurements; data.photos = imported.photos || []; data.settings = { ...data.settings, ...(imported.settings || {}) };
+        data.apiaries = imported.apiaries || []; data.hives = imported.hives; data.tasks = imported.tasks; data.visits = imported.visits || []; data.healthRecords = imported.healthRecords || []; data.treatments = imported.treatments || []; data.harvests = imported.harvests || []; data.measurements = imported.measurements; data.photos = imported.photos || []; data.settings = { ...data.settings, ...(imported.settings || {}) };
         persist(); setTheme(data.settings.theme); render(); startPolling(); notify('Cópia importada.');
       } catch (error) { notify(error.message || 'Não foi possível importar a cópia.'); }
       event.target.value = '';
@@ -889,7 +1069,7 @@
   }
 
   function exportData() {
-    const payload = { version: 1, exportedAt: new Date().toISOString(), hives: data.hives, visits: data.visits, tasks: data.tasks, measurements: data.measurements, photos: data.photos, settings: data.settings };
+    const payload = { version: 2, exportedAt: new Date().toISOString(), apiaries: data.apiaries, hives: data.hives, visits: data.visits, tasks: data.tasks, healthRecords: data.healthRecords, treatments: data.treatments, harvests: data.harvests, measurements: data.measurements, photos: data.photos, settings: data.settings };
     const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
     const a = document.createElement('a'); a.href = url; a.download = `maia-copia-${today()}.json`; a.click(); URL.revokeObjectURL(url); notify('Cópia de segurança exportada.');
   }
@@ -1276,6 +1456,18 @@
   window.addEventListener('maia:profile-updated', event => {
     beekeeperProfile = event.detail?.profile || {};
     if (view === 'settings' || view === 'profile') render();
+  });
+  window.addEventListener('beforeinstallprompt', event => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    const status = document.querySelector('#pwa-status');
+    if (status) status.textContent = 'A instalação está disponível neste navegador. Usa o botão “Instalar MAIA”.';
+  });
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    const status = document.querySelector('#pwa-status');
+    if (status) status.textContent = 'A MAIA foi instalada neste dispositivo.';
+    notify('A MAIA foi instalada.');
   });
   window.addEventListener('maia:auth-state', event => { void applyFirebaseUser(event.detail?.user || null); });
   window.MAIAFirebaseReady?.then(firebase => {
