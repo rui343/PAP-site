@@ -5,7 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f7f3">
   <meta name="description" content="MAIA — Plataforma Inteligente de Gestão e Monitorização de Apiários.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>MAIA — Gestão e Monitorização de Apiários</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/maia.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/maia.svg">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -54,5 +59,10 @@
   <script src="knowledge.js" defer></script>
   <script type="module" src="firebase-bridge.js"></script>
   <script src="app.js" defer></script>
+  <script>
+    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch(() => {}));
+    }
+  </script>
 </body>
 </html>
