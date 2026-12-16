@@ -42,7 +42,8 @@
     edit: '<path d="m4 16.5-.8 4.3 4.3-.8L19.8 7.7a2.5 2.5 0 0 0-3.5-3.5L4 16.5Z"/><path d="m14.5 6.5 3 3"/>',
     trash: '<path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3"/>',
     bee: '<path d="M8 10c-2-2-4-1-4 1s2 3 4 2M16 10c2-2 4-1 4 1s-2 3-4 2"/><ellipse cx="12" cy="12" rx="4.5" ry="5.5"/><path d="M9 10h6M8 15l-2 2m10-2 2 2"/>',
-    book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21V5.5Z"/><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20M8 7h8m-8 4h8"/>'
+    book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21V5.5Z"/><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20M8 7h8m-8 4h8"/>',
+    profile: '<circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>'
   };
 
   const readJSON = (key, fallback) => {
@@ -255,14 +256,15 @@
   }
   const navItems = [
     ['dashboard', 'Painel principal', 'dashboard'], ['hives', 'Colmeias', 'hive'], ['monitoring', 'Monitorização', 'sensor'],
-    ['activities', 'Visitas e tarefas', 'task'], ['camera', 'Câmara e imagens', 'camera'], ['knowledge', 'Biblioteca apícola', 'book'], ['settings', 'Definições', 'settings']
+    ['activities', 'Visitas e tarefas', 'task'], ['camera', 'Câmara e imagens', 'camera'], ['knowledge', 'Biblioteca apícola', 'book'],
+    ['profile', 'Perfil do apicultor', 'profile'], ['settings', 'Definições', 'settings']
   ];
   function renderTopbar() {
     const topbar = document.querySelector('#topbar');
     if (view === 'home') {
       topbar.innerHTML = `<div class="topbar-inner">${logo()}<nav class="top-nav" id="top-nav"><a href="#funcionalidades">Funcionalidades</a><a href="#sobre">Sobre a MAIA</a></nav><div class="top-tools"><button class="icon-button" data-action="theme-toggle" aria-label="Alternar tema">${icon(data.settings.theme === 'dark' ? 'sun' : 'moon')}</button><button class="button primary" data-action="show-auth">Entrar ${icon('arrow')}</button><button class="icon-button menu-button" data-action="menu" aria-label="Abrir menu">☰</button></div></div>`;
     } else {
-      topbar.innerHTML = `<div class="topbar-inner">${logo()}<nav class="top-nav" id="top-nav">${navItems.map(([id, label]) => `<a href="#${id}" data-view="${id}" class="${view === id || (view === 'hive-detail' && id === 'hives') || (view === 'knowledge-article' && id === 'knowledge') ? 'active' : ''}">${label}</a>`).join('')}</nav><div class="top-tools"><button class="icon-button" data-action="theme-toggle" aria-label="Alternar tema">${icon(data.settings.theme === 'dark' ? 'sun' : 'moon')}</button><button class="button" data-view="home">Página inicial</button><button class="icon-button menu-button" data-action="menu" aria-label="Abrir menu">☰</button></div></div>`;
+      topbar.innerHTML = `<div class="topbar-inner">${logo()}<nav class="top-nav" id="top-nav">${navItems.filter(([id]) => id !== 'profile').map(([id, label]) => `<a href="#${id}" data-view="${id}" class="${view === id || (view === 'hive-detail' && id === 'hives') || (view === 'knowledge-article' && id === 'knowledge') ? 'active' : ''}">${label}</a>`).join('')}</nav><div class="top-tools"><button class="icon-button" data-action="theme-toggle" aria-label="Alternar tema">${icon(data.settings.theme === 'dark' ? 'sun' : 'moon')}</button><button class="icon-button" data-view="profile" aria-label="Abrir perfil do apicultor" title="Perfil do apicultor">${icon('profile')}</button><button class="button" data-view="home">Página inicial</button><button class="icon-button menu-button" data-action="menu" aria-label="Abrir menu">☰</button></div></div>`;
     }
     const account = window.MAIAFirebase?.getCurrentUser?.();
     if (account && view !== 'home') topbar.querySelector('.top-tools')?.insertAdjacentHTML('beforeend', `<span class="account-email" title="Conta Firebase">${esc(account.email || 'Conta MAIA')}</span><button class="button small" data-action="logout">Sair</button>`);
@@ -451,6 +453,18 @@
       <section class="card settings-card"><h2>Sobre a MAIA</h2><p>Plataforma Inteligente de Gestão e Monitorização de Apiários.</p><div class="system-list"><div class="system-item"><span>Projeto</span><strong>Apicultura e tecnologia</strong></div><div class="system-item"><span>Versão</span><strong>Protótipo funcional · 1.1</strong></div><div class="system-item"><span>PWA</span><strong>Preparada para evolução futura</strong></div><div class="system-item"><span>Autenticação</span><strong>Firebase Authentication</strong></div></div></section></div>`;
   }
 
+  function renderProfile() {
+    const user = window.MAIAFirebase?.getCurrentUser?.();
+    const profile = beekeeperProfile || {};
+    const name = profile.fullName || user?.displayName || 'Apicultor MAIA';
+    const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part.charAt(0)).join('').toUpperCase() || 'A';
+    return `${pageHead('Perfil do apicultor', 'Os teus dados pessoais e as informações do teu apiário.', '<button class="button" data-view="settings">Abrir definições</button>')}
+      <section class="card profile-hero"><div class="profile-avatar" aria-hidden="true">${esc(initials)}</div><div class="profile-hero-info"><p class="eyebrow">Conta MAIA</p><h2>${esc(name)}</h2><p>${esc(user?.email || 'Email não disponível')}</p></div><button class="button danger" data-action="logout">Terminar sessão</button></section>
+      <div class="profile-details-grid"><section class="card profile-details"><span class="profile-section-icon">${icon('profile')}</span><h2>Dados pessoais</h2><div class="system-list"><div class="system-item"><span>Nome completo</span><strong>${esc(profile.fullName || user?.displayName || 'Não indicado')}</strong></div><div class="system-item"><span>Email da conta</span><strong>${esc(user?.email || 'Não disponível')}</strong></div><div class="system-item"><span>Telefone</span><strong>${esc(profile.phone || 'Não indicado')}</strong></div></div></section>
+      <section class="card profile-details"><span class="profile-section-icon">${icon('pin')}</span><h2>O meu apiário</h2><div class="system-list"><div class="system-item"><span>Nome</span><strong>${esc(profile.apiaryName || 'Não indicado')}</strong></div><div class="system-item"><span>Localização</span><strong>${esc(profile.apiaryLocation || 'Não indicada')}</strong></div></div><p class="help-text" style="margin-top:12px">Os campos opcionais aparecem como “Não indicado” se não foram preenchidos no registo.</p></section></div>
+      <div class="notice profile-notice"><span class="notice-icon">i</span><div><strong>Perfil da tua conta</strong><p>Estas informações são guardadas na tua conta MAIA e associadas aos dados do teu apiário.</p></div></div>`;
+  }
+
   function knowledgeEntries() { return Array.isArray(window.MAIA_KNOWLEDGE) ? window.MAIA_KNOWLEDGE : []; }
   function knowledgeFor(id) { return knowledgeEntries().find(article => article.id === id); }
   function knowledgeQuestionsFor(article) { return window.MAIA_KNOWLEDGE_QUESTIONS?.[article.id] || article.questions || []; }
@@ -541,6 +555,7 @@
       case 'camera': return renderCamera();
       case 'knowledge': return renderKnowledge();
       case 'knowledge-article': return renderKnowledgeArticle();
+      case 'profile': return renderProfile();
       case 'settings': return renderSettings();
       default: return renderHome();
     }
