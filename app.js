@@ -22,6 +22,19 @@
     { id: 'treatment', prompt: 'Ao ponderar um tratamento contra uma praga ou doença, o que deves fazer?', options: ['Usar qualquer produto disponível', 'Aumentar a dose para acelerar o efeito', 'Seguir as indicações do produto autorizado e aconselhamento técnico', 'Ignorar o período de segurança indicado'], correct: 2, explanation: 'Usa apenas produtos adequados e segue rigorosamente o rótulo e as orientações técnicas.' },
     { id: 'records', prompt: 'Porque é útil manter registos de visitas e intervenções?', options: ['Para substituir todas as inspeções', 'Para acompanhar a evolução e apoiar decisões de maneio', 'Para garantir uma quantidade fixa de mel', 'Para evitar observar as colmeias'], correct: 1, explanation: 'Os registos ajudam a comparar a evolução das colónias e a recordar intervenções.' }
   ];
+  const MATERIAL_GUIDES = [
+    { category: 'Proteção', title: 'Fato apícola com véu', summary: 'Protege o corpo e a cabeça durante o trabalho no apiário.', goodFor: 'Quem visita colmeias e precisa de proteção adequada.', advantages: ['Véu integrado reduz peças soltas.', 'Bolsos e fechos facilitam o trabalho.'], check: 'Confirma o tamanho, a ventilação, a visibilidade do véu e se as extremidades fecham bem.', opinion: 'Ajuste confortável e boa visibilidade costumam valer mais do que escolher apenas pela aparência.' },
+    { category: 'Proteção', title: 'Luvas de apicultura', summary: 'Ajudam a proteger as mãos durante a manipulação dos quadros.', goodFor: 'Apicultores que preferem proteção adicional nas mãos.', advantages: ['Punho comprido protege a zona do pulso.', 'Alguns modelos permitem lavar ou substituir partes.'], check: 'Verifica o ajuste dos dedos e se consegues segurar o quadro com firmeza.', opinion: 'Luvas demasiado grossas podem dificultar movimentos pequenos; experimenta o ajuste antes de comprar.' },
+    { category: 'Maneio', title: 'Fumigador', summary: 'Produz fumo para apoiar o maneio durante a inspeção.', goodFor: 'Visitas em que o apicultor já sabe usar este equipamento com segurança.', advantages: ['Um modelo robusto pode durar muitas épocas.', 'Peças substituíveis prolongam a utilização.'], check: 'Avalia a estabilidade, o fole, a proteção térmica e a disponibilidade de peças.', opinion: 'É preferível escolher um modelo simples de manter e aprender a utilizá-lo com segurança.' },
+    { category: 'Maneio', title: 'Formão apícola', summary: 'Ajuda a separar componentes e a soltar quadros colados com própolis.', goodFor: 'Praticamente todas as visitas de inspeção.', advantages: ['Pequeno e fácil de transportar.', 'Aço resistente pode servir para várias tarefas.'], check: 'Confirma o peso, a pega, a resistência à ferrugem e o formato que se adapta à tua mão.', opinion: 'Uma ferramenta simples e confortável tende a ser mais útil do que um conjunto grande de acessórios.' },
+    { category: 'Maneio', title: 'Escova para abelhas', summary: 'Permite afastar abelhas dos quadros com cuidado.', goodFor: 'Apicultores que precisam de limpar suavemente a superfície de um quadro.', advantages: ['Leve e fácil de guardar.', 'Pode ser lavada entre utilizações.'], check: 'Procura cerdas macias, bem fixas e uma pega fácil de limpar.', opinion: 'Cerdas suaves e boa higiene são os critérios principais; evita usar força sobre as abelhas.' },
+    { category: 'Colmeia', title: 'Caixas e quadros', summary: 'Formam a estrutura da colmeia e suportam os quadros.', goodFor: 'Quem vai montar ou ampliar um apiário.', advantages: ['Componentes compatíveis tornam a substituição mais simples.', 'Peças padronizadas facilitam futuras compras.'], check: 'Confirma medidas, modelo, material, acabamento e compatibilidade entre caixa, fundo, tampa e quadros.', opinion: 'Antes de comprar várias unidades, confirma o modelo usado no apiário para evitar peças incompatíveis.' },
+    { category: 'Colmeia', title: 'Alimentador', summary: 'Recipiente usado para disponibilizar alimento suplementar quando necessário.', goodFor: 'Apicultores que já avaliaram a necessidade e sabem que tipo de alimentador se adapta à colmeia.', advantages: ['Modelos internos e externos servem disposições diferentes.', 'A limpeza simples ajuda a manter a higiene.'], check: 'Confirma compatibilidade, capacidade, facilidade de limpeza e se reduz derrames ou acesso de pilhadores.', opinion: 'A compatibilidade com a colmeia e a facilidade de limpeza são mais importantes do que a capacidade máxima.' },
+    { category: 'Colheita', title: 'Extrator de mel', summary: 'Extrai o mel dos quadros por rotação.', goodFor: 'Apiários que já fazem colheitas e precisam de processar quadros.', advantages: ['O modelo manual dispensa alimentação elétrica.', 'Um modelo motorizado pode reduzir esforço em volumes maiores.'], check: 'Compara número e tamanho dos quadros, tipo de extração, estabilidade, limpeza e peças de substituição.', opinion: 'Escolhe pela dimensão real das colheitas e pelos quadros que usas; capacidade extra pode significar custo e espaço sem necessidade.' },
+    { category: 'Colheita', title: 'Garfo ou faca de desopercular', summary: 'Remove a camada de cera que cobre as células antes da extração.', goodFor: 'Preparar quadros de mel para o extrator.', advantages: ['O garfo é simples de usar em áreas irregulares.', 'A faca pode acelerar o trabalho em certas rotinas.'], check: 'Observa ergonomia, facilidade de limpeza, segurança do manuseamento e compatibilidade com a tua rotina.', opinion: 'Para começar, um utensílio fácil de controlar e limpar costuma ser a escolha mais prática.' },
+    { category: 'Tecnologia', title: 'Balança para colmeia', summary: 'Acompanha variações de peso ao longo do tempo.', goodFor: 'Apicultores que querem observar tendências e conseguem manter a balança instalada.', advantages: ['Ajuda a comparar períodos.', 'Pode reduzir deslocações quando os dados são transmitidos à distância.'], check: 'Verifica carga suportada, resistência à chuva, autonomia, precisão indicada e exportação dos dados.', opinion: 'Confirma primeiro como vais consultar e guardar as leituras; uma balança sem histórico útil pode não compensar.' },
+    { category: 'Tecnologia', title: 'Sensores de temperatura e humidade', summary: 'Registam condições em pontos definidos da colmeia ou do apiário.', goodFor: 'Quem pretende acompanhar tendências com sensores instalados de forma consistente.', advantages: ['Permitem observar alterações ao longo do tempo.', 'Alguns modelos enviam dados para uma aplicação.'], check: 'Confirma autonomia, alcance da ligação, resistência ambiental, exportação e compatibilidade com a MAIA.', opinion: 'Dá prioridade a dados acessíveis e a sensores fáceis de manter; confirma que a instalação mede o ponto que realmente te interessa.' }
+  ];
   const ICONS = {
     home: '<path d="m3 10 9-7 9 7v10h-6v-6H9v6H3V10Z"/>',
     dashboard: '<rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/>',
@@ -72,6 +85,9 @@
   let chatBusy = false;
   let knowledgeQuery = '';
   let knowledgeCategory = 'Todas';
+  let knowledgeSection = 'guides';
+  let materialQuery = '';
+  let materialCategory = 'Todos';
   let beekeeperProfile = {};
   let knowledgeQuizResult = null;
   let knowledgeQuizStarted = false;
@@ -601,15 +617,40 @@
       return `<section class="knowledge-group"><header class="knowledge-group-header"><h2>${esc(group.name)}</h2><span>${groupArticles.length} ${groupArticles.length === 1 ? 'guia' : 'guias'}</span></header><div class="knowledge-grid">${groupArticles.map(renderKnowledgeCard).join('')}</div></section>`;
     }).join('');
   }
+  function renderMaterialCard(item) {
+    return `<article class="material-card"><div class="material-card-top"><span class="knowledge-category">${esc(item.category)}</span><span class="material-guide-label">Guia MAIA</span></div><h2>${esc(item.title)}</h2><p class="material-summary">${esc(item.summary)}</p><details class="material-details"><summary>Ver opinião e critérios de compra<span aria-hidden="true">⌄</span></summary><div class="material-detail-body"><section><h3>Indicado para</h3><p>${esc(item.goodFor)}</p></section><section><h3>Vantagens a procurar</h3><ul>${item.advantages.map(point => `<li>${esc(point)}</li>`).join('')}</ul></section><section><h3>Antes de comprar</h3><p>${esc(item.check)}</p></section><aside><strong>Opinião geral MAIA</strong><p>${esc(item.opinion)}</p></aside></div></details></article>`;
+  }
+  function filteredMaterialGuides() {
+    const query = normalizeChatText(materialQuery);
+    return MATERIAL_GUIDES.filter(item => {
+      const categoryMatch = materialCategory === 'Todos' || item.category === materialCategory;
+      const searchable = normalizeChatText([item.title, item.category, item.summary, item.goodFor, item.check, item.opinion, ...item.advantages].join(' '));
+      return categoryMatch && (!query || query.split(' ').filter(Boolean).every(word => searchable.split(' ').some(part => chatWordMatches(part, word))));
+    });
+  }
+  function renderMaterialResults() {
+    const filtered = filteredMaterialGuides();
+    return `<div id="material-results" aria-live="polite">${filtered.length ? `<div class="material-grid">${filtered.map(renderMaterialCard).join('')}</div>` : `<div class="empty-state"><div><strong>Não encontrei esse material</strong>Tenta outra palavra ou escolhe uma categoria diferente.</div></div>`}</div>`;
+  }
+  function renderMaterialLibrary() {
+    const categories = ['Todos', ...new Set(MATERIAL_GUIDES.map(item => item.category))];
+    return `<div class="material-intro"><span class="material-intro-icon">${icon('hive')}</span><div><strong>Guias de compra por tipo de equipamento</strong><p>Opiniões gerais da MAIA, sem avaliações inventadas de marcas ou preços. Confirma sempre medidas, compatibilidade e condições de utilização antes de comprar.</p></div></div>
+      <label class="knowledge-search" for="material-search"><span aria-hidden="true">⌕</span><input id="material-search" type="search" value="${esc(materialQuery)}" placeholder="Pesquisar: proteção, quadros, extração…" autocomplete="off"><span class="sr-only">Pesquisar material apícola</span></label>
+      <div class="knowledge-filters" role="group" aria-label="Filtrar material por categoria">${categories.map(category => { const count = category === 'Todos' ? MATERIAL_GUIDES.length : MATERIAL_GUIDES.filter(item => item.category === category).length; return `<button type="button" class="knowledge-filter ${materialCategory === category ? 'active' : ''}" data-material-category="${esc(category)}">${esc(category)}<span class="knowledge-filter-count">${count}</span></button>`; }).join('')}</div>
+      ${renderMaterialResults()}
+      <p class="material-disclaimer">Esta página apresenta critérios gerais por categoria, não análises de modelos específicos. Preços e disponibilidade dependem das lojas. Produtos veterinários e tratamentos não fazem parte deste guia.</p>`;
+  }
   function renderKnowledge() {
     const categories = [{ name: 'Todas', count: knowledgeEntries().length }, ...knowledgeGroupCounts()];
-    return `${pageHead('Biblioteca apícola', 'Guias separados por doenças, pragas, maneio, produtos e outros temas.', `<span class="knowledge-count">${knowledgeEntries().length} guias locais</span>`)}
-      <div class="knowledge-intro"><strong>Consulta rápida para o trabalho no apiário</strong><p>Pesquisa por tema ou usa o assistente MAIA. Os artigos resumem fontes técnicas e oficiais; confirma sempre recomendações locais atualizadas.</p></div>
+    const isMaterials = knowledgeSection === 'materials';
+    return `${pageHead('Biblioteca apícola', isMaterials ? 'Guias e opiniões gerais para escolher material apícola.' : 'Guias separados por doenças, pragas, maneio, produtos e outros temas.', `<span class="knowledge-count">${isMaterials ? `${MATERIAL_GUIDES.length} guias de compra` : `${knowledgeEntries().length} guias locais`}</span>`)}
+      <div class="library-tabs" role="tablist" aria-label="Conteúdo da biblioteca"><button type="button" role="tab" aria-selected="${!isMaterials}" class="library-tab ${!isMaterials ? 'active' : ''}" data-knowledge-section="guides">Guias apícolas</button><button type="button" role="tab" aria-selected="${isMaterials}" class="library-tab ${isMaterials ? 'active' : ''}" data-knowledge-section="materials">Material apícola</button></div>
+      ${isMaterials ? renderMaterialLibrary() : `<div class="knowledge-intro"><strong>Consulta rápida para o trabalho no apiário</strong><p>Pesquisa por tema ou usa o assistente MAIA. Os artigos resumem fontes técnicas e oficiais; confirma sempre recomendações locais atualizadas.</p></div>
       ${renderKnowledgeQuiz()}
       <label class="knowledge-search" for="knowledge-search"><span aria-hidden="true">⌕</span><input id="knowledge-search" type="search" value="${esc(knowledgeQuery)}" placeholder="Pesquisar: varroose, enxameação, mel…" autocomplete="off"><span class="sr-only">Pesquisar na biblioteca apícola</span></label>
       <div class="knowledge-filters" role="group" aria-label="Filtrar artigos por categoria">${categories.map(category => `<button type="button" class="knowledge-filter ${knowledgeCategory === category.name ? 'active' : ''}" data-knowledge-category="${esc(category.name)}">${esc(category.name)}<span class="knowledge-filter-count">${category.count}</span></button>`).join('')}</div>
       <div id="knowledge-results" aria-live="polite">${renderKnowledgeCards()}</div>
-      <p class="knowledge-local-note">A biblioteca fica incluída no site e funciona sem ligação à internet. As referências oficiais abrem em novas páginas quando houver ligação.</p>`;
+      <p class="knowledge-local-note">A biblioteca fica incluída no site e funciona sem ligação à internet. As referências oficiais abrem em novas páginas quando houver ligação.</p>`}`;
   }
   function renderKnowledgeArticle() {
     const article = knowledgeFor(selectedArticleId);
@@ -966,8 +1007,8 @@
       if (action === 'edit-profile') editProfileForm();
       if (action === 'hive-detail') { selectedHive = id; view = 'hive-detail'; render(); }
       if (action === 'back-to-knowledge') { view = 'knowledge'; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
-      if (action === 'start-knowledge-quiz') { knowledgeQuizStarted = true; knowledgeQuizSubmitted = false; render(); document.querySelector('.knowledge-quiz-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
-      if (action === 'close-knowledge-quiz') { knowledgeQuizStarted = false; knowledgeQuizSubmitted = false; render(); }
+      if (action === 'start-knowledge-quiz') { knowledgeSection = 'guides'; knowledgeQuizStarted = true; knowledgeQuizSubmitted = false; render(); document.querySelector('.knowledge-quiz-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      if (action === 'close-knowledge-quiz') { knowledgeSection = 'guides'; knowledgeQuizStarted = false; knowledgeQuizSubmitted = false; render(); }
       if (action === 'ask-knowledge-question') {
         const panel = document.querySelector('#chat-panel');
         panel.hidden = false;
@@ -999,6 +1040,21 @@
       persist();
       void loadIpmaForecast(true);
     });
+    document.querySelectorAll('[data-knowledge-section]').forEach(button => button.addEventListener('click', () => {
+      knowledgeSection = button.dataset.knowledgeSection === 'materials' ? 'materials' : 'guides';
+      render();
+    }));
+    document.querySelector('#material-search')?.addEventListener('input', event => {
+      materialQuery = event.target.value;
+      const results = document.querySelector('#material-results');
+      if (results) results.outerHTML = renderMaterialResults();
+    });
+    document.querySelectorAll('[data-material-category]').forEach(button => button.addEventListener('click', () => {
+      materialCategory = button.dataset.materialCategory;
+      document.querySelectorAll('[data-material-category]').forEach(item => item.classList.toggle('active', item.dataset.materialCategory === materialCategory));
+      const results = document.querySelector('#material-results');
+      if (results) results.outerHTML = renderMaterialResults();
+    }));
     document.querySelector('#knowledge-search')?.addEventListener('input', event => {
       knowledgeQuery = event.target.value;
       const results = document.querySelector('#knowledge-results');
