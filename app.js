@@ -84,6 +84,7 @@
   let entryRequested = false;
   let hadSignedInSession = false;
   let deferredInstallPrompt = null;
+  let mobileNavOpen = false;
   let ipmaCatalogPromise = null;
   let ipmaRequestId = 0;
   const ipmaForecastCache = new Map();
@@ -256,14 +257,15 @@
   }
 
   function renderIpmaWidget() {
-    return `<section class="card ipma-widget" aria-labelledby="ipma-heading">
-      <div class="ipma-head"><div><p class="eyebrow">Previsão meteorológica</p><h2 id="ipma-heading">Tempo perto do apiário</h2><p>Previsão oficial do IPMA para a localidade que escolheres.</p></div>
+    return `<details class="card ipma-widget" id="ipma-panel" aria-labelledby="ipma-heading">
+      <summary class="ipma-summary"><span class="quick-link-icon">${icon('pin')}</span><span><strong id="ipma-heading">Previsão do IPMA</strong><small>Tempo perto do apiário · abre para consultar</small></span><span class="ipma-summary-action">Ver previsão <i></i></span></summary>
+      <div class="ipma-content"><div class="ipma-head"><div><p class="eyebrow">Previsão meteorológica</p><h2>Tempo perto do apiário</h2><p>Previsão oficial do IPMA para a localidade que escolheres.</p></div>
         <div class="ipma-controls"><label for="ipma-place">Localidade do apiário<select id="ipma-place" disabled><option value="">A carregar localidades…</option></select></label><button class="button small" type="button" data-action="ipma-refresh">Atualizar</button></div>
       </div>
       <p class="ipma-status" id="ipma-status" role="status" aria-live="polite">A carregar dados meteorológicos…</p>
       <div class="ipma-forecast" id="ipma-forecast"></div>
-      <p class="ipma-source">Fonte: <a href="https://api.ipma.pt/open-data/" target="_blank" rel="noopener noreferrer">IPMA</a> · Previsão diária para ajudar a planear o trabalho; não substitui as medições dentro da colmeia.<span id="ipma-updated"></span></p>
-    </section>`;
+      <p class="ipma-source">Fonte: <a href="https://api.ipma.pt/open-data/" target="_blank" rel="noopener noreferrer">IPMA</a> · Previsão diária para ajudar a planear o trabalho; não substitui as medições dentro da colmeia.<span id="ipma-updated"></span></p></div>
+    </details>`;
   }
 
   function logo() {
@@ -274,12 +276,35 @@
     ['activities', 'Visitas e tarefas', 'task'], ['camera', 'Câmara e imagens', 'camera'], ['knowledge', 'Biblioteca apícola', 'book'],
     ['harvests', 'Colheitas', 'weight'], ['alerts', 'Alertas', 'task'], ['reports', 'Relatórios', 'export'], ['profile', 'Perfil do apicultor', 'profile'], ['settings', 'Definições', 'settings']
   ];
+  const navGroups = [
+    { label: 'Apiário', ids: ['apiaries', 'hives'] },
+    { label: 'Acompanhamento', ids: ['monitoring', 'alerts', 'camera'] },
+    { label: 'Registos', ids: ['activities', 'harvests', 'reports'] },
+    { label: 'Conta', ids: ['profile', 'settings'] }
+  ];
+  const isNavItemActive = id => view === id || (view === 'hive-detail' && id === 'hives') || (view === 'knowledge-article' && id === 'knowledge');
+  function renderSideLink(item) {
+    const [id, label, ico] = item;
+    return `<button class="side-link ${isNavItemActive(id) ? 'active' : ''}" data-view="${id}" ${isNavItemActive(id) ? 'aria-current="page"' : ''}>${icon(ico)}<span>${label}</span></button>`;
+  }
+  function renderSidebarNav() {
+    const dashboard = navItems.find(([id]) => id === 'dashboard');
+    const knowledge = navItems.find(([id]) => id === 'knowledge');
+    return `${renderSideLink(dashboard)}<nav class="sidebar-nav" aria-label="Navegação do apicultor">
+      ${navGroups.map(group => {
+        const items = navItems.filter(([id]) => group.ids.includes(id));
+        const active = items.some(([id]) => isNavItemActive(id));
+        return `<details class="nav-group" name="maia-navigation" ${active ? 'open' : ''}><summary class="nav-group-title ${active ? 'active' : ''}"><span>${group.label}</span></summary><div class="nav-group-links">${items.map(renderSideLink).join('')}</div></details>`;
+      }).join('')}
+      <div class="nav-standalone">${renderSideLink(knowledge)}</div>
+    </nav>`;
+  }
   function renderTopbar() {
     const topbar = document.querySelector('#topbar');
     if (view === 'home') {
       topbar.innerHTML = `<div class="topbar-inner">${logo()}<nav class="top-nav" id="top-nav"><a href="#funcionalidades">Funcionalidades</a><a href="#sobre">Sobre a MAIA</a></nav><div class="top-tools"><button class="icon-button" data-action="theme-toggle" aria-label="Alternar tema">${icon(data.settings.theme === 'dark' ? 'sun' : 'moon')}</button><button class="button primary" data-action="show-auth">Entrar ${icon('arrow')}</button><button class="icon-button menu-button" data-action="menu" aria-label="Abrir menu">☰</button></div></div>`;
     } else {
-      topbar.innerHTML = `<div class="topbar-inner">${logo()}<nav class="top-nav" id="top-nav">${navItems.filter(([id]) => ['dashboard','apiaries','hives','monitoring','activities','settings'].includes(id)).map(([id, label]) => `<a href="#${id}" data-view="${id}" class="${view === id || (view === 'hive-detail' && id === 'hives') || (view === 'knowledge-article' && id === 'knowledge') ? 'active' : ''}">${label}</a>`).join('')}</nav><div class="top-tools"><button class="icon-button" data-action="theme-toggle" aria-label="Alternar tema">${icon(data.settings.theme === 'dark' ? 'sun' : 'moon')}</button><button class="icon-button" data-view="profile" aria-label="Abrir perfil do apicultor" title="Perfil do apicultor">${icon('profile')}</button><button class="button" data-view="home">Página inicial</button><button class="icon-button menu-button" data-action="menu" aria-label="Abrir menu">☰</button></div></div>`;
+      topbar.innerHTML = `<div class="topbar-inner">${logo()}<div class="top-tools"><button class="icon-button" data-action="theme-toggle" aria-label="Alternar tema">${icon(data.settings.theme === 'dark' ? 'sun' : 'moon')}</button></div></div>`;
     }
     const account = window.MAIAFirebase?.getCurrentUser?.();
     if (account && view !== 'home') topbar.querySelector('.top-tools')?.insertAdjacentHTML('beforeend', `<span class="account-email" title="Conta Firebase">${esc(account.email || 'Conta MAIA')}</span><button class="button small" data-action="logout">Sair</button>`);
@@ -304,7 +329,7 @@
     return `<div class="page-head"><div><p class="eyebrow">MAIA · Apiário</p><h1>${title}</h1><p>${subtitle}</p></div>${action}</div>`;
   }
   function panelShell(content) {
-    return `<div class="app-layout"><aside class="sidebar"><p class="sidebar-label">Gestão do apiário</p>${navItems.map(([id, label, ico]) => `<button class="side-link ${view === id || (view === 'hive-detail' && id === 'hives') || (view === 'knowledge-article' && id === 'knowledge') ? 'active' : ''}" data-view="${id}">${icon(ico)}${label}</button>`).join('')}<div class="side-note"><strong>${sensorState === 'connected' ? 'Sensores ligados' : 'Fontes por configurar'}</strong>${sensorState === 'connected' ? 'A receber medições da API.' : 'As leituras reais aparecem após configurar uma fonte.'}</div></aside><section class="view"><div class="view-width">${content}</div></section></div>`;
+    return `<div class="app-layout"><aside class="sidebar ${mobileNavOpen ? 'open' : ''}"><p class="sidebar-label">Menu principal</p><button class="sidebar-menu-toggle" data-action="sidebar-toggle" aria-expanded="${mobileNavOpen}" aria-controls="sidebar-navigation"><span>☰</span><span>Navegação</span>${icon('arrow', 'sidebar-toggle-arrow')}</button><div id="sidebar-navigation" class="sidebar-navigation">${renderSidebarNav()}<div class="side-note"><strong>${sensorState === 'connected' ? 'Sensores ligados' : 'Fontes por configurar'}</strong>${sensorState === 'connected' ? 'A receber medições da API.' : 'As leituras reais aparecem após configurar uma fonte.'}</div></div></aside><section class="view"><div class="view-width">${content}</div></section></div>`;
   }
   function statCard(label, value, note, iconName, amber = false) {
     return `<article class="card stat-card"><div class="stat-head"><span>${label}</span><span class="stat-icon ${amber ? 'amber' : ''}">${icon(iconName)}</span></div><div class="stat-value">${value}</div><div class="stat-foot">${note}</div></article>`;
@@ -350,17 +375,19 @@
     const t = average(allVals.flatMap(v => v.tAll));
     const h = average(allVals.flatMap(v => v.hAll));
     const w = average(allVals.map(v => v.weight).filter(v => v != null));
-    const activity = activities().slice(0, 5);
     const apiaryStatus = !data.hives.length ? 'Sem colmeias registadas' : sensorState === 'connected' ? 'A receber medições' : sensorState === 'error' ? 'Sem resposta dos sensores' : 'À espera de ligação dos sensores';
-    return `${pageHead('Painel principal', 'Resumo do estado dos apiários e da atividade recente.', `<button class="button" data-action="sync">${icon('refresh')} Atualizar dados</button>`)}
+    return `${pageHead('Painel principal', 'Resumo do apiário, das medições e da previsão local.', `<button class="button" data-action="sync">${icon('refresh')} Atualizar dados</button>`)}
       <div class="card status-summary"><span class="stat-icon">${icon('bee')}</span><div><strong>Estado geral do apiário</strong><small>${apiaryStatus} · o estado reflete apenas a ligação e os dados recebidos.</small></div><i class="dot ${sensorState === 'connected' ? 'ok' : sensorState === 'error' ? 'error' : ''}"></i></div>
-      ${renderIpmaWidget()}
       ${sensorState === 'connected' ? '' : `<div class="notice"><span class="notice-icon">i</span><div><strong>Ligação aos sensores ainda não configurada</strong><p>Os indicadores ficam vazios até receberem medições reais. Configura a API em Definições.</p></div><button class="button small" data-view="settings">Configurar</button></div>`}
-      <div class="grid stats-grid" style="margin-top:15px">${statCard('Total de colmeias', data.hives.length, 'Registadas neste navegador', 'hive')}${statCard('Temperatura média', t == null ? '<span class="data-empty">Sem dados</span>' : `${num(t)}<small> °C</small>`, 'Média das leituras mais recentes', 'temp', true)}${statCard('Humidade média', h == null ? '<span class="data-empty">Sem dados</span>' : `${num(h)}<small> %</small>`, 'Média das leituras mais recentes', 'drop')}${statCard('Peso médio registado', w == null ? '<span class="data-empty">Sem dados</span>' : `${num(w)}<small> kg</small>`, 'Apenas colmeias com leitura de peso', 'weight', true)}</div>
-      <div class="section-row"><div><h2>Evolução das medições</h2><p>Gráficos construídos apenas com dados recebidos.</p></div><button class="section-action" data-view="monitoring">Ver monitorização →</button></div>
-      <div class="grid chart-grid">${chartCard('Temperatura', 'Média dos sensores disponíveis · °C', sortedMeasurements(data.measurements), 'temperature')}${chartCard('Humidade', 'Média dos sensores disponíveis · %', sortedMeasurements(data.measurements), 'humidity')}${chartCard('Peso', 'Leitura da célula de carga · kg', sortedMeasurements(data.measurements), 'weight')}</div>
-      <div class="two-col"><section><div class="section-row"><h2>Últimas medições</h2><button class="section-action" data-view="monitoring">Histórico →</button></div>${latestReadingRows(data.measurements, 5)}</section><section><div class="section-row"><h2>Alertas importantes</h2><button class="section-action" data-view="settings">Definir limites →</button></div>${currentAlerts()}</section></div>
-      <section><div class="section-row"><div><h2>Atividade recente</h2><p>Visitas registadas e tarefas do apicultor.</p></div><button class="section-action" data-view="activities">Ver atividades →</button></div>${activity.length ? `<div class="table-wrap"><table><thead><tr><th>Data</th><th>Tipo</th><th>Registo</th><th>Colmeia</th></tr></thead><tbody>${activity.map(a => `<tr><td>${fmtDate(a.date)}</td><td>${esc(a.type)}</td><td>${esc(a.title)}${a.text ? ` · ${esc(a.text)}` : ''}</td><td>${esc(hiveLabel(a.hiveId))}</td></tr>`).join('')}</tbody></table></div>` : `<div class="empty-state"><div><strong>Sem atividades registadas</strong>As visitas e tarefas aparecem aqui depois de serem criadas.</div></div>`}</section>`;
+      <div class="section-row dashboard-section-heading"><div><h2>Resumo do apiário</h2><p>Os detalhes e históricos estão organizados nas áreas do menu.</p></div></div>
+      <div class="grid stats-grid dashboard-stats">${statCard('Colmeias', data.hives.length, 'Registadas no apiário', 'hive')}${statCard('Temperatura', t == null ? '<span class="data-empty">Sem dados</span>' : `${num(t)}<small> °C</small>`, 'Média das leituras recentes', 'temp', true)}${statCard('Humidade', h == null ? '<span class="data-empty">Sem dados</span>' : `${num(h)}<small> %</small>`, 'Média das leituras recentes', 'drop')}${statCard('Peso', w == null ? '<span class="data-empty">Sem dados</span>' : `${num(w)}<small> kg</small>`, 'Média das leituras com peso', 'weight', true)}</div>
+      ${renderIpmaWidget()}
+      <section class="dashboard-shortcuts"><div class="section-row"><div><h2>Acesso rápido</h2><p>Escolhe uma área para continuar.</p></div></div><div class="quick-link-grid">
+        <button class="quick-link" data-view="apiaries"><span class="quick-link-icon">${icon('pin')}</span><span><strong>Apiários</strong><small>Localizações e organização</small></span>${icon('arrow')}</button>
+        <button class="quick-link" data-view="hives"><span class="quick-link-icon">${icon('hive')}</span><span><strong>Colmeias</strong><small>Colónias e detalhes</small></span>${icon('arrow')}</button>
+        <button class="quick-link" data-view="monitoring"><span class="quick-link-icon">${icon('sensor')}</span><span><strong>Monitorização</strong><small>Medições e histórico</small></span>${icon('arrow')}</button>
+        <button class="quick-link" data-view="activities"><span class="quick-link-icon">${icon('visit')}</span><span><strong>Visitas e tarefas</strong><small>Planear e registar trabalho</small></span>${icon('arrow')}</button>
+      </div></section>`;
   }
 
   function renderHives() {
@@ -750,7 +777,7 @@
     bindCameraStream();
     setTheme(data.settings.theme);
     updateChatDisclosure();
-    if (view === 'dashboard') void loadIpmaForecast();
+    if (view === 'dashboard' && document.querySelector('#ipma-panel')?.open) void loadIpmaForecast();
     sendBrowserAlerts();
   }
 
@@ -868,11 +895,15 @@
   }
 
   function bindPageEvents() {
+    document.querySelector('#ipma-panel')?.addEventListener('toggle', event => {
+      if (event.currentTarget.open) void loadIpmaForecast();
+    });
     document.querySelectorAll('[data-view]').forEach(el => el.addEventListener('click', event => {
       event.preventDefault();
       const targetView = el.dataset.view;
       if (targetView === 'hive-detail') { selectedHive = el.dataset.id; view = 'hive-detail'; }
       else { view = targetView; if (view === 'hives') selectedHive = null; }
+      mobileNavOpen = false;
       render(); window.scrollTo({ top: 0, behavior: 'smooth' });
     }));
     document.querySelectorAll('[data-action]').forEach(el => el.addEventListener('click', async event => {
@@ -892,6 +923,12 @@
         }
       }
       if (action === 'menu') document.querySelector('#top-nav')?.classList.toggle('open');
+      if (action === 'sidebar-toggle') {
+        mobileNavOpen = !mobileNavOpen;
+        const sidebar = document.querySelector('.sidebar');
+        sidebar?.classList.toggle('open', mobileNavOpen);
+        el.setAttribute('aria-expanded', String(mobileNavOpen));
+      }
       if (action === 'theme-toggle') {
   setTheme(data.settings.theme === 'light' ? 'dark' : 'light');
   el.innerHTML = icon(data.settings.theme === 'dark' ? 'sun' : 'moon');
