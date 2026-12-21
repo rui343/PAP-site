@@ -579,6 +579,11 @@
   function knowledgeGroupCounts(articles = knowledgeEntries()) {
     return KNOWLEDGE_GROUPS.map(group => ({ name: group.name, count: articles.filter(article => group.ids.includes(article.id)).length })).filter(group => group.count);
   }
+  function renderTopicVideoLink(topic) {
+    const query = encodeURIComponent(`${topic} apicultura português`);
+    const url = `https://www.youtube.com/results?search_query=${query}`;
+    return `<a class="topic-video-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer"><span class="topic-video-play" aria-hidden="true">▶</span><span><strong>Pesquisar vídeos sobre ${esc(topic)}</strong><small>Os resultados abrem no YouTube</small></span>${icon('arrow')}</a>`;
+  }
   function renderKnowledgeQuiz() {
     if (!knowledgeQuizStarted) {
       return `<section class="card knowledge-quiz-card"><div class="quiz-card-heading"><div><span class="knowledge-category">Questionário facultativo</span><h2>Avalia os teus conhecimentos de apicultura</h2><p>10 perguntas de escolha múltipla · 2 pontos por resposta certa · resultado de 0 a 20.</p></div><span class="quiz-badge">${knowledgeQuizResult ? `${Number(knowledgeQuizResult.score) || 0}/20` : 'Opcional'}</span></div>${knowledgeQuizResult ? `<p class="quiz-last-result">Último resultado: <strong>${Number(knowledgeQuizResult.score) || 0}/20</strong> · ${fmtDateTime(knowledgeQuizResult.completedAt)}</p>` : ''}<div class="quiz-card-actions"><button class="button primary" data-action="start-knowledge-quiz">${knowledgeQuizResult ? 'Refazer questionário' : 'Começar questionário'}</button></div><p class="help-text quiz-disclaimer">É uma autoavaliação formativa; não substitui formação, aconselhamento técnico nem certificação.</p></section>`;
@@ -618,7 +623,7 @@
     }).join('');
   }
   function renderMaterialCard(item) {
-    return `<article class="material-card"><div class="material-card-top"><span class="knowledge-category">${esc(item.category)}</span><span class="material-guide-label">Guia MAIA</span></div><h2>${esc(item.title)}</h2><p class="material-summary">${esc(item.summary)}</p><details class="material-details"><summary>Ver opinião e critérios de compra<span aria-hidden="true">⌄</span></summary><div class="material-detail-body"><section><h3>Indicado para</h3><p>${esc(item.goodFor)}</p></section><section><h3>Vantagens a procurar</h3><ul>${item.advantages.map(point => `<li>${esc(point)}</li>`).join('')}</ul></section><section><h3>Antes de comprar</h3><p>${esc(item.check)}</p></section><aside><strong>Opinião geral MAIA</strong><p>${esc(item.opinion)}</p></aside></div></details></article>`;
+    return `<article class="material-card"><div class="material-card-top"><span class="knowledge-category">${esc(item.category)}</span><span class="material-guide-label">Guia MAIA</span></div><h2>${esc(item.title)}</h2><p class="material-summary">${esc(item.summary)}</p><details class="material-details"><summary>Ver opinião e critérios de compra<span aria-hidden="true">⌄</span></summary><div class="material-detail-body"><section><h3>Indicado para</h3><p>${esc(item.goodFor)}</p></section><section><h3>Vantagens a procurar</h3><ul>${item.advantages.map(point => `<li>${esc(point)}</li>`).join('')}</ul></section><section><h3>Antes de comprar</h3><p>${esc(item.check)}</p></section><aside><strong>Opinião geral MAIA</strong><p>${esc(item.opinion)}</p></aside><section class="material-video"><h3>Vídeo sobre o material</h3>${renderTopicVideoLink(item.title)}</section></div></details></article>`;
   }
   function filteredMaterialGuides() {
     const query = normalizeChatText(materialQuery);
@@ -659,7 +664,7 @@
     const questionButtons = knowledgeQuestionsFor(article).map(question => `<button type="button" class="knowledge-question" data-action="ask-knowledge-question" data-question="${esc(question)}">${esc(question)}<span aria-hidden="true">↗</span></button>`).join('');
     const refs = article.references.map(ref => `<a href="${esc(ref.url)}" target="_blank" rel="noopener noreferrer">${esc(ref.label)} <span aria-hidden="true">↗</span></a>`).join('');
     return `${pageHead(article.title, `${knowledgeGroupFor(article)} · Guia de consulta`, `<button class="button" data-action="back-to-knowledge">← Voltar à biblioteca</button>`)}
-      <article class="knowledge-article"><p class="knowledge-lead">${esc(article.summary)}</p>${sections}<aside class="knowledge-advice"><strong>Nota MAIA</strong><p>Este guia é informativo. Para diagnóstico, tratamentos, segurança ou obrigações legais, confirma as fontes oficiais e pede ajuda a um apicultor experiente ou técnico.</p></aside><section class="knowledge-prompts"><h2>Perguntas que podes fazer à MAIA</h2><p>Escolhe uma pergunta para a assistente procurar a resposta neste tema.</p><div>${questionButtons}</div></section><section class="knowledge-references"><h2>Fontes para aprofundar</h2><div>${refs}</div></section></article>`;
+      <article class="knowledge-article"><p class="knowledge-lead">${esc(article.summary)}</p>${sections}<section class="knowledge-video-section"><h2>Vídeos sobre este tema</h2><p>Encontra demonstrações e explicações em vídeo relacionadas com este guia.</p>${renderTopicVideoLink(article.title)}</section><aside class="knowledge-advice"><strong>Nota MAIA</strong><p>Este guia é informativo. Para diagnóstico, tratamentos, segurança ou obrigações legais, confirma as fontes oficiais e pede ajuda a um apicultor experiente ou técnico.</p></aside><section class="knowledge-prompts"><h2>Perguntas que podes fazer à MAIA</h2><p>Escolhe uma pergunta para a assistente procurar a resposta neste tema.</p><div>${questionButtons}</div></section><section class="knowledge-references"><h2>Fontes para aprofundar</h2><div>${refs}</div></section></article>`;
   }
 
   function renderApiaries() {
